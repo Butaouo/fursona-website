@@ -14,7 +14,6 @@
 :root[data-theme=dark] .ambient .orb-three{opacity:.54}
 :root[data-theme=dark] .ambient-ribbon{opacity:.7}
 .ambient[data-scene=archive] .orb-one{left:-25%;top:-35%}.ambient[data-scene=archive] .orb-two{left:12%;top:42%}
-.ambient[data-scene=relationships] .orb-three{left:-28%;top:12%}.ambient[data-scene=relationships] .orb-one{left:40%;top:5%}
 .ambient[data-scene=shop] .orb-one{left:12%;top:-36%}.ambient[data-scene=shop] .ambient-ribbon{top:10%;transform:rotate(22deg)}
 .ambient[data-scene=about] .orb-two{left:-10%;top:-20%}
 @keyframes solar-current{0%{transform:translate3d(-7%,3%,0) rotate(-12deg) scale(1)}45%{transform:translate3d(3%,11%,0) rotate(4deg) scale(1.09)}100%{transform:translate3d(-16%,17%,0) rotate(16deg) scale(.94)}}
@@ -57,6 +56,11 @@
 @keyframes opening-sign{0%{transform:translateY(10px) scale(.96);opacity:.65}22%,58%{transform:translateY(0) scale(1);opacity:1}74%,100%{transform:translateY(-24px) scale(1.035);opacity:0}}
 @keyframes opening-gold{0%{transform:translate3d(-8%,8%,0) scale(.9);opacity:.55}58%{transform:translate3d(6%,-4%,0) scale(1.15);opacity:1}100%{transform:translate3d(12%,-10%,0) scale(1.25);opacity:0}}
 @keyframes opening-amber{0%{transform:translate3d(10%,6%,0);opacity:.4}58%{transform:translate3d(-6%,-2%,0);opacity:.85}100%{transform:translate3d(-12%,-8%,0);opacity:0}}
+/* Keep these rules on the stationary main landmark, outside route animations. */
+#main:focus{outline:none}
+.page-rule{position:absolute;inset-inline:0;border-block-start:3px solid var(--accent);pointer-events:none}
+.page-rule-top{top:-8px}
+.page-rule-bottom{bottom:-8px}
 /* Pages and individual reader layers move on separate timelines. */
 .route-scene{position:relative;transform-origin:50% 18%}
 .route-light{position:fixed;inset:0;z-index:6;pointer-events:none;background:linear-gradient(110deg,transparent 20%,rgba(246,190,72,.13) 48%,transparent 72%);animation:route-sweep .7s cubic-bezier(.22,1,.36,1) both}
@@ -85,7 +89,6 @@
  .ambient-ribbon{left:-65%;width:225%;height:40%;top:31%}
  .ambient[data-scene=shop] .orb-one{left:-18%;top:-10%}
  .ambient[data-scene=archive] .orb-one{left:-55%;top:-18%}
- .ambient[data-scene=relationships] .orb-three{left:-50%;top:9%}
  .glass{-webkit-backdrop-filter:blur(8px) saturate(125%);backdrop-filter:blur(8px) saturate(125%)}
  .art-float{animation-duration:6s}.art-parallax{transform:translate3d(0,0,0)}
  .glass-optics:before{animation-duration:14s}
