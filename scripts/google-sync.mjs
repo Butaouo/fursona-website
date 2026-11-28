@@ -105,6 +105,26 @@ async function accessToken(credentials, request) {
   if(!response.ok)fail(`Google authentication failed (HTTP ${response.status}); secret values are withheld`);
   const result=await response.json();if(typeof result.access_token!=='string')fail('Google token response is invalid');return result.access_token;
 }
+async function liveArticleIds(request) {
+  const suffix = `?${Date.now()}`;
+  const fetchLive = resource => request(`https://longday.tw/${resource}${suffix}`, {
+    headers: { 'Cache-Control': 'no-cache' }, redirect: 'error', signal: AbortSignal.timeout(15000),
+  });
+  try {
+    const [manifestResponse, catalogResponse] = await Promise.all([
+      fetchLive('publication-version.json'), fetchLive('content/catalog.json'),
+    ]);
+    if (!manifestResponse.ok || !catalogResponse.ok) throw new Error();
+    const manifest = await manifestResponse.json();
+    const bytes = await limitedBody(catalogResponse);
+    if (createHash('sha256').update(bytes).digest('hex') !== manifest.catalogHash) throw new Error();
+    const catalog = readCatalog(JSON.parse(bytes.toString('utf8')));
+    return new Set(catalog.articles.map(article => article.id));
+  } catch {
+    fail('Cannot verify existing published articles before excluding an incomplete row');
+  }
+}
+
 export async function sync({ env=process.env, request=fetch, output=resolve('public/content'), report=()=>{}, today=taipeiDate() }={}) {
   if(env.GOOGLE_SYNC_ENABLED!=='true')return {status:'disabled'};
   report({ phase: 'authentication' });
@@ -159,6 +179,7 @@ export async function sync({ env=process.env, request=fetch, output=resolve('pub
     // Google returns every tab in one response. Limit reuse to this sync so
     // edits are always fetched again during the next scheduled check.
     const documents = new Map();
+    let publishedIds;
     for (const row of articles) {
       if (row.publishStatus !== 'published') continue;
       const target = row.id === 'diary-02';
@@ -167,7 +188,20 @@ export async function sync({ env=process.env, request=fetch, output=resolve('pub
       const eligible = published({ ...row, date }, today);
       if (target) report({ phase: 'target-eligibility', eligible });
       if (!eligible) continue;
-      if (!row.title || !articleKinds.includes(row.kind)) fail('Published article requires title and kind');
+      const invalidFields = [
+        ...(!row.title ? ['title'] : []),
+        ...(!articleKinds.includes(row.kind) ? ['kind'] : []),
+      ];
+      if (invalidFields.length) {
+        report({ phase: 'article-metadata', sheetRow: row.sheetRow, invalidFields });
+        publishedIds ??= await liveArticleIds(request);
+        if (publishedIds.has(row.id)) fail('An existing published article has incomplete metadata');
+        if (row.id && articles.some(other => other !== row && other.id === row.id && other.publishStatus === 'published')) {
+          fail('An incomplete article shares an ID with another published row');
+        }
+        report({ phase: 'article-deferred', sheetRow: row.sheetRow, invalidFields });
+        continue;
+      }
       report({ phase: 'article-document', target, sheetRow: row.sheetRow });
       const docId = validId(row.docId);
       if (!documents.has(docId)) {
@@ -238,6 +272,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   let stage;
   sync({ report(event) {
     stage = event;
+    if (event.phase === 'article-deferred') {
+      console.warn(`::warning::Articles row ${event.sheetRow} was excluded from publication until these fields are valid: ${event.invalidFields.join(', ')}`);
+    }
     if (event.phase.startsWith('target-') || ['publication-proof', 'publication-live-match'].includes(event.phase)) console.log(JSON.stringify(event));
   } }).then(result => console.log(JSON.stringify(result))).catch(error => {
     console.error(JSON.stringify({
