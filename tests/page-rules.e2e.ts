@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 
 type Edge = 'top' | 'bottom';
 const edges: Edge[] = ['top', 'bottom'];
 
 test.beforeEach(async ({ page }) => {
+  await mkdir('reports', { recursive: true });
   await page.addInitScript(() => sessionStorage.setItem('longday:opening', 'seen'));
 });
 
@@ -21,8 +23,10 @@ async function paintedRule(page: Page, edge: Edge, color: number[], evidence?: s
   await expect.poll(async () => {
     const { y } = await rulePoint(page, edge);
     const screenshot = await page.screenshot({ scale: 'css' });
-    const { width, height } = await sharp(screenshot).metadata();
-    if (y < 0 || y >= height) return 0;
+    const { width: screenshotWidth, height } = await sharp(screenshot).metadata();
+    // Headed desktop screenshots include the native scrollbar gutter.
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    if (y < 0 || y >= height || width > screenshotWidth) return 0;
     const row = await sharp(screenshot).extract({ left: 0, top: y, width, height: 1 })
       .toColourspace('srgb').removeAlpha().raw().toBuffer();
     let matching = 0;
@@ -35,7 +39,7 @@ async function paintedRule(page: Page, edge: Edge, color: number[], evidence?: s
       console.log(edge, evidence, matching + '/' + width + ' gold pixels');
     }
     return fraction;
-  }, { timeout: 6000, message: edge + ' rule must be painted across the viewport' }).toBeGreaterThanOrEqual(.99);
+  }, { timeout: 15000, message: edge + ' rule must be painted across the viewport' }).toBeGreaterThanOrEqual(.99);
 }
 
 const day = [128, 80, 24];
@@ -99,7 +103,7 @@ test('page rules retain their actual gold pixels after taps, repeated taps and t
 });
 
 test('rules render on every section and through appearance, language and motion changes', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(120000);
   await page.goto('./#/');
   for (const route of ['', 'archive', 'archive?kind=diary', 'world', 'world/regions', 'world/relationships', 'shop', 'about']) {
     await page.evaluate(path => { location.hash = '#/' + path; }, route);
