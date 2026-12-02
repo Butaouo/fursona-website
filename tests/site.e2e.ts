@@ -51,10 +51,11 @@ test('theme and language choices persist; system changes are observed', async ({
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 test('the homepage omits the old introduction and actions across themes and languages', async ({ page }) => {
+  // Both languages exercise four effective settings on software-rendered WebKit.
+  test.setTimeout(75000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const hero = page.locator('.hero');
   const quote = hero.locator('.hero-tagline');
-  const card = hero.locator('.identity-card');
   for (const language of ['zh-TW', 'en'] as const) {
     if (language === 'en') await page.getByRole('button', { name: 'Switch to English', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', language);
@@ -68,9 +69,11 @@ test('the homepage omits the old introduction and actions across themes and lang
       await expect(hero.locator('.eyebrow + #hero-heading + .hero-tagline + .identity-card')).toHaveCount(1);
       await expect(quote.locator('.theme-copy-ink')).toBeVisible();
       await expect(hero.locator('.hero-copy + .hero-art .hero-image')).toBeVisible();
-      const quoteBox = (await quote.boundingBox())!;
-      const cardBox = (await card.boundingBox())!;
-      const gap = cardBox.y - (quoteBox.y + quoteBox.height);
+      const gap = await hero.evaluate(section => {
+        const quote = section.querySelector('.hero-tagline')!.getBoundingClientRect();
+        const card = section.querySelector('.identity-card')!.getBoundingClientRect();
+        return card.top - quote.bottom;
+      });
       expect(gap).toBeGreaterThanOrEqual(8);
       expect(gap).toBeLessThanOrEqual(24);
     }
