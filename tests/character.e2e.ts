@@ -28,7 +28,7 @@ test('home stays focused while Character retains references, translations and me
   await expect(page.locator('.fursona-section,.character-notes,[role="tablist"]')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '設定', exact: true })).toHaveAttribute('href', '#/about');
   await expect(page.getByRole('link', { name: '關於', exact: true })).toHaveCount(0);
-  await page.getByRole('link', { name: '角色設定', exact: true }).click();
+  await page.getByRole('link', { name: '設定', exact: true }).click();
   await expect(page).toHaveURL(/#\/about$/);
   await expect(page.locator('main h1')).toContainText('久天');
   await expect(page).toHaveTitle('設定 · LongDay');
