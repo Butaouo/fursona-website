@@ -4,7 +4,7 @@ export const translations = {
   'zh-TW': {
     skip: '跳至主要內容', navLabel: '主選單', home: '首頁', connect: '找我玩', gallery: '角色圖鑑',
     welcome: '歡迎來到久天的小天地', heroTitle: '久天', hello: '你好，我是',
-    heroCaption: '一隻貓狐，一點陽光。', discover: '角色設定', sayHello: '來打個招呼',
+    heroCaption: '一隻貓狐，一點陽光。', sayHello: '來打個招呼',
     portraitAlt: '久天完整角色插畫，奶油白毛色、金黃尾尖與琥珀眼睛，穿著淺色連帽外套',
     avatarAlt: '久天的角色頭像', heroArtwork: '角色插畫', character: '獸設',
     scroll: '往下探索', identity: 'LYONT / 貓狐', myWorld: '在這裡，慢慢熟悉。',
@@ -38,7 +38,7 @@ export const translations = {
   en: {
     skip: 'Skip to main content', navLabel: 'Main navigation', home: 'Home', connect: 'Say hello', gallery: 'Fursona',
     welcome: 'WELCOME TO MY LITTLE CORNER', heroTitle: 'LongDay', hello: 'Hey, I’m',
-    heroCaption: 'Part cat. Part fox. A little sunshine.', discover: 'Character reference', sayHello: 'Come say hello',
+    heroCaption: 'Part cat. Part fox. A little sunshine.', sayHello: 'Come say hello',
     portraitAlt: 'Full illustration of LongDay, a cream-white cat-fox with a golden tail tip and amber eyes, wearing a light hooded coat',
     avatarAlt: 'LongDay’s fursona avatar', heroArtwork: 'Character artwork', character: 'FURSONA',
     scroll: 'A little more below', identity: 'LYONT / CAT × FOX', myWorld: 'Make yourself at home.',

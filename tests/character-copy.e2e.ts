@@ -14,7 +14,7 @@ test('original social grid exposes all eleven platforms without an expander', as
   await expect(page.getByRole('button',{name:'複製 QQ 3505606117',exact:true})).toBeVisible();
 });
 
-test('home quotes follow manual themes without changing the frame or replaying the opening', async ({ page }, info) => {
+test('home quotes follow manual themes without changing the card or frame or replaying the opening', async ({ page }, info) => {
   // Two full-page captures on software-rendered WebKit need their own total
   // scenario budget. Assertion deadlines and all visual thresholds stay intact.
   test.setTimeout(60000);
@@ -22,7 +22,8 @@ test('home quotes follow manual themes without changing the frame or replaying t
   await expect(page.locator('.hero-image')).toBeVisible();
   await expect(page.getByTestId('opening')).toHaveCount(0,{timeout:19000});
   const frame=await page.locator('.art-frame').boundingBox();
-  const actions=await page.locator('.hero-actions').boundingBox();
+  const card = page.locator('.identity-card');
+  const cardPosition = await card.boundingBox();
   const seen=await page.evaluate(()=>sessionStorage.getItem('longday:opening'));
   for(const theme of ['light','dark'] as const){
     await page.getByTestId(`theme-${theme}`).click();
@@ -32,7 +33,7 @@ test('home quotes follow manual themes without changing the frame or replaying t
     await expect(page.locator('.floating-note')).toHaveText('角色插畫');
     const after=await page.locator('.art-frame').boundingBox();
     expect(Math.abs(after!.height-frame!.height)).toBeLessThan(1);
-    expect(Math.abs((await page.locator('.hero-actions').boundingBox())!.y-actions!.y)).toBeLessThan(1);
+    expect(Math.abs((await card.boundingBox())!.y - cardPosition!.y)).toBeLessThan(1);
     await expect(page.getByTestId('opening')).toHaveCount(0);
     expect(await page.evaluate(()=>sessionStorage.getItem('longday:opening'))).toBe(seen);
     await expect(page.locator('[data-copy-position="artwork"] .theme-copy-ink')).toHaveCount(1);
