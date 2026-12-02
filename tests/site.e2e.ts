@@ -50,6 +50,32 @@ test('theme and language choices persist; system changes are observed', async ({
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+test('the homepage omits the old introduction and actions across themes and languages', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const hero = page.locator('.hero');
+  const quote = hero.locator('.hero-tagline');
+  const card = hero.locator('.identity-card');
+  for (const language of ['zh-TW', 'en'] as const) {
+    if (language === 'en') await page.getByRole('button', { name: 'Switch to English', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    for (const [mode, scheme] of [['light', 'light'], ['dark', 'dark'], ['system', 'light'], ['system', 'dark']] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.getByTestId(`theme-${mode}`).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+      await expect(hero.locator('.hero-fullname,.hero-intro,.hero-actions')).toHaveCount(0);
+      await expect(hero).not.toContainText(/Lyont HaGoo LongDay|我是哈古久天、叫我久天就行！|I’m HaGoo LongDay\. Just call me LongDay!/);
+      await expect(hero.getByRole('link', { name: /來打個招呼|角色設定|Come say hello|Character reference/ })).toHaveCount(0);
+      await expect(hero.locator('.eyebrow + #hero-heading + .hero-tagline + .identity-card')).toHaveCount(1);
+      await expect(quote.locator('.theme-copy-ink')).toBeVisible();
+      await expect(hero.locator('.hero-copy + .hero-art .hero-image')).toBeVisible();
+      const quoteBox = (await quote.boundingBox())!;
+      const cardBox = (await card.boundingBox())!;
+      const gap = cardBox.y - (quoteBox.y + quoteBox.height);
+      expect(gap).toBeGreaterThanOrEqual(8);
+      expect(gap).toBeLessThanOrEqual(24);
+    }
+  }
+});
 test('all configured social destinations are exact and external links are safe', async ({ page }) => {
   const links = page.locator('.social-link'); await expect(links).toHaveCount(11);
   const destinations = await page.locator('a.social-link').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')).sort());
@@ -125,8 +151,8 @@ test('light and dark screens have no serious accessibility violations', async ({
     await page.getByTestId(`theme-${theme}`).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     // A data attribute can update before the browser resolves inherited text styles.
-    // Verify the actual visible button label, then audit the fully applied theme.
-    await expect(page.locator('.button-primary .label-ink')).toHaveCSS('color', theme === 'dark' ? 'rgb(39, 32, 20)' : 'rgb(255, 250, 240)');
+    // Verify the remaining primary button, then audit the fully applied theme.
+    await expect(page.getByRole('button', { name: '載入 Apple Music 播放器', exact: true })).toHaveCSS('color', theme === 'dark' ? 'rgb(39, 32, 20)' : 'rgb(255, 250, 240)');
     await expectThemeColors(page, theme);
     const result = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
     expect(result.violations).toEqual([]);
