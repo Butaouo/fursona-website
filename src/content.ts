@@ -21,7 +21,7 @@ export const words = {
   loading: ['正在載入…', 'Loading…'], loadError: ['內容暫時無法載入。首頁與其他功能仍可使用。', 'Content couldn’t load. Home and other features are still available.'],
   contents: ['章節目錄', 'Contents'], previous: ['上一章', 'Previous chapter'], next: ['下一章', 'Next chapter'], progress: ['閱讀進度', 'Reading progress'],
   original: ['以下正文以作者發布的原文呈現。', 'The story is shown in its original published language.'],
-  notFound: ['找不到這個頁面', 'Page not found'], aboutIntro: ['我是哈古久天、叫我久天就行！', 'I’m HaGoo LongDay. Just call me LongDay!'],
+  notFound: ['找不到這個頁面', 'Page not found'],
 } as const;
 export const copy = (key: keyof typeof words, language: Language) => words[key][language === 'en' ? 1 : 0];
 export function safeMedia(path: unknown): path is string { return typeof path === 'string' && /^(?:content\/media|images)\/[a-zA-Z0-9_-]+\.(?:webp|png|jpe?g)$/.test(path); }
