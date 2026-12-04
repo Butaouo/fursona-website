@@ -7,4 +7,6 @@ import './styles.css';
 import './phase2.css';
 import './phase3.css';
 import './character.css';
+import './home-hero.css';
+import './theme.css';
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

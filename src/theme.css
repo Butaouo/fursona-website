@@ -1,0 +1,111 @@
+/* Register the existing palette at its source so shared UI follows one
+   interpolated palette rather than adding transitions to every descendant. */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #f7f2e8; }
+@property --text { syntax: "<color>"; inherits: true; initial-value: #302b22; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #756b5b; }
+@property --faint { syntax: "<color>"; inherits: true; initial-value: #8a7b67; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #805018; }
+@property --gold { syntax: "<color>"; inherits: true; initial-value: #edb744; }
+@property --button { syntax: "<color>"; inherits: true; initial-value: #302c23; }
+@property --button-text { syntax: "<color>"; inherits: true; initial-value: #fffaf0; }
+@property --glass { syntax: "<color>"; inherits: true; initial-value: #fffdf487; }
+@property --glass-edge { syntax: "<color>"; inherits: true; initial-value: #ffffffe0; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #694e2729; }
+@property --shadow { syntax: "<color>"; inherits: true; initial-value: #5b3e141a; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #ffffff57; }
+@property --hover { syntax: "<color>"; inherits: true; initial-value: #f9de9e66; }
+@property --hero-halo { syntax: "<color>"; inherits: true; initial-value: #e9ac4e43; }
+@property --hero-shadow { syntax: "<color>"; inherits: true; initial-value: #59401990; }
+@property --spark-clarity { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+
+:root {
+  --theme-duration: 700ms;
+  --theme-ease: cubic-bezier(.42, 0, .32, 1);
+  --hero-halo: #e9ac4e43;
+  --hero-shadow: #59401990;
+  --spark-clarity: 100%;
+}
+:root[data-theme="dark"] {
+  --hero-halo: #b678303d;
+  --hero-shadow: #000000b0;
+  --spark-clarity: 73%;
+}
+:root[data-theme-ready] {
+  transition-property: --bg, --text, --muted, --faint, --accent, --gold, --button, --button-text, --glass, --glass-edge, --line, --shadow, --surface, --hover, --hero-halo, --hero-shadow, --spark-clarity;
+  transition-duration: var(--theme-duration);
+  transition-timing-function: var(--theme-ease);
+}
+
+/* The different gradient geometries crossfade behind the existing motion layers. */
+.ambient::before, .ambient::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.ambient::before { background: radial-gradient(ellipse at 85% 0, #efb43d21, transparent 62%); }
+.ambient::after { background: radial-gradient(ellipse at 10% 20%, #47331e88, transparent 60%); opacity: 0; }
+:root[data-theme="dark"] .ambient::before { opacity: 0; }
+:root[data-theme="dark"] .ambient::after { opacity: 1; }
+:root[data-theme-ready] .ambient::before,
+:root[data-theme-ready] .ambient::after,
+:root[data-theme-ready] .ambient .ambient-orb,
+:root[data-theme-ready] .ambient-ribbon {
+  transition: opacity var(--theme-duration) var(--theme-ease);
+  transition-duration: var(--theme-duration) !important;
+}
+.ambient-sparks {
+  background:
+    radial-gradient(circle at 12% 21%, color-mix(in srgb, #d7a349 var(--spark-clarity), transparent) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 78% 13%, color-mix(in srgb, #e8b853 var(--spark-clarity), transparent) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 86% 65%, color-mix(in srgb, #d49b35 var(--spark-clarity), transparent) 0 1px, transparent 2px),
+    radial-gradient(circle at 24% 75%, color-mix(in srgb, #b78d45 var(--spark-clarity), transparent) 0 1px, transparent 2px),
+    radial-gradient(circle at 65% 44%, color-mix(in srgb, #e4bb65 var(--spark-clarity), transparent) 0 1.4px, transparent 2px);
+}
+.ambient[data-scene="home"]::before { background: radial-gradient(ellipse at 80% 24%, #efb43d26, transparent 62%); }
+.ambient[data-scene="home"]::after { background: radial-gradient(ellipse at 77% 37%, #47331e96, transparent 65%); }
+.ambient[data-scene="home"] .orb-one { left: 31%; top: -20%; width: 86%; opacity: .64; }
+.ambient[data-scene="home"] .orb-two { opacity: .47; }
+.ambient[data-scene="home"] .orb-three { opacity: .66; }
+.ambient[data-scene="home"] .ambient-ribbon { top: 37%; opacity: .78; }
+:root[data-theme="dark"] .ambient[data-scene="home"] .orb-one { opacity: .43; }
+:root[data-theme="dark"] .ambient[data-scene="home"] .orb-two { opacity: .28; }
+:root[data-theme="dark"] .ambient[data-scene="home"] .orb-three { opacity: .42; }
+:root[data-theme="dark"] .ambient[data-scene="home"] .ambient-ribbon { opacity: .61; }
+
+.theme-control [role="group"] { position: relative; }
+.theme-selection {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / 3);
+  border-radius: 100px;
+  background: var(--gold);
+  box-shadow: 0 2px 6px var(--shadow);
+  pointer-events: none;
+  transform: translateX(0);
+}
+[data-choice="dark"] > .theme-selection { transform: translateX(100%); }
+[data-choice="system"] > .theme-selection { transform: translateX(200%); }
+:root[data-theme-ready] .theme-selection {
+  transition: transform var(--theme-duration) var(--theme-ease);
+  transition-duration: var(--theme-duration) !important;
+}
+.theme-control .icon-button { position: relative; }
+.theme-control .icon-button.selected,
+.theme-control .icon-button.selected:hover { background: transparent; box-shadow: none; color: #302414; }
+:root[data-theme-ready] .theme-control .icon-button {
+  transition: color var(--theme-duration) var(--theme-ease), background-color 180ms ease, transform 250ms ease;
+  transition-duration: var(--theme-duration), 180ms, 250ms !important;
+}
+
+/* Older browsers can still interpolate the rendered colors and ambient layers. */
+:root[data-theme-ready][data-theme-interpolation="legacy"] :is(body, .glass, .glass-button, .desktop-nav a, .site-footer, .hero-heading h1, .hero-tagline, .identity-card) {
+  transition: color var(--theme-duration) var(--theme-ease), background-color var(--theme-duration) var(--theme-ease), border-color var(--theme-duration) var(--theme-ease), box-shadow var(--theme-duration) var(--theme-ease);
+}
+@media (max-width: 760px) {
+  .ambient[data-scene="home"] .orb-one { left: 2%; top: -6%; width: 135%; }
+  .ambient[data-scene="home"] .ambient-ribbon { top: 44%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --theme-duration: 0ms; }
+  :root[data-theme-ready] .theme-control .icon-button { transition-duration: 0ms !important; }
+}
