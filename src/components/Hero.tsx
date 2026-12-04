@@ -1,33 +1,68 @@
-import { m } from 'motion/react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { asset, site, type Language } from '../config/site';
-import { Glass } from './Glass';
 import { BrandIcon, Icon } from './Icon';
 import { Artwork } from './Artwork';
 import { AnimatedText } from './AnimatedText';
 import { ThemeCopy } from './ThemeCopy';
 import type { EffectiveTheme } from '../config/characterCopy';
-export function Hero({ language, animated, theme }: { language: Language; animated: boolean; theme: EffectiveTheme }) {
+
+const portraitSizes = '(max-width: 600px) calc(100vw - 36px), (max-width: 760px) 492px, (max-width: 1100px) 54vw, 560px';
+const portrait = asset(site.images.hero);
+const portraitSources = `${asset(site.images.heroSmall)} 640w, ${asset(site.images.heroMedium)} 768w, ${portrait} 1120w`;
+
+export function Hero({ language, theme }: { language: Language; theme: EffectiveTheme }) {
   const { t } = useTranslation();
+  const viewer = useRef<HTMLDialogElement>(null);
+  const [opened, setOpened] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
   return <section className="hero page-width" id="home" aria-labelledby="hero-heading">
-    <div className="hero-copy">
+    <div className="hero-heading">
       <div className="eyebrow"><span className="sun-dot" />HAGOO LONGDAY</div>
-      <h1 id="hero-heading" className={language === 'en' ? 'english-heading' : ''}><AnimatedText reveal>{t('heroTitle')}</AnimatedText><span className="heading-star" aria-hidden="true">✳</span></h1>
+      <h1 id="hero-heading" className={language === 'en' ? 'english-heading' : undefined}>
+        <AnimatedText>{t('heroTitle')}</AnimatedText><span className="heading-star" aria-hidden="true">✳</span>
+      </h1>
+    </div>
+    <figure className="hero-art art-frame">
+      <div className="hero-portrait">
+        <Artwork className="hero-image" src={portrait} srcSet={portraitSources} sizes={portraitSizes} width="1407" height="1760" alt={t('portraitAlt')} fetchPriority="high" decoding="async" />
+        <button className="hero-artwork-trigger" type="button" aria-label={t('viewFull')} aria-haspopup="dialog" onClick={() => {
+          setOpened(true);
+          viewer.current?.showModal();
+        }}>
+          <span className="hero-artwork-expand" aria-hidden="true"><Icon name="expand" /></span>
+        </button>
+      </div>
+      <figcaption className="art-caption">
+        <span className="floating-note">{t('heroArtwork')}</span>
+        <ThemeCopy position="artwork" theme={theme} language={language} />
+        <span className="hero-artwork-socials">
+          {(['instagram', 'x'] as const).map(id => {
+            const social = site.socials.find(account => account.id === id)!;
+            return <a key={id} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={`${id === 'x' ? 'X' : 'Instagram'} (${t('external')})`}><BrandIcon name={id} /></a>;
+          })}
+        </span>
+      </figcaption>
+    </figure>
+    <div className="hero-details">
       <p className="hero-tagline"><ThemeCopy position="home" theme={theme} language={language} /></p>
-      <Glass className="identity-card"><img src={asset(site.images.avatar)} alt={t('avatarAlt')} width="58" height="58" /><div><span className="identity-label">{t('identity')}</span><div className="traits">{site.person.traits[language].map(trait => <span key={trait}>{trait}</span>)}</div></div><Icon name="spark" /></Glass>
+      <div className="identity-card">
+        <img src={asset(site.images.avatar)} alt={t('avatarAlt')} width="44" height="44" />
+        <div><span className="identity-label">{t('identity')}</span><div className="traits">{site.person.traits[language].map(trait => <span key={trait}>{trait}</span>)}</div></div>
+      </div>
       <a className="scroll-hint" href="#connect"><span className="scroll-line" />{t('scroll')}<Icon name="down" /></a>
     </div>
-    <m.div className="hero-art" initial={animated ? { opacity: 0.6, y: 14 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, ease: 'easeOut' }}>
-      <div className="art-halo" aria-hidden="true" />
-      <span className="orbit-caption" aria-hidden="true">CHARACTER ARTWORK</span>
-      <div className="art-parallax"><div className="art-float"><Glass className="art-frame">
-        <div className="art-meta"><span>01 / LYONT</span><span>{t('character')}<span className="mini-spark">✳</span></span></div>
-        <Artwork className="hero-image" src={asset(site.images.hero)} srcSet={`${asset(site.images.heroSmall)} 640w, ${asset(site.images.hero)} 1120w`} sizes="(max-width: 520px) calc(100vw - 78px), (max-width: 760px) 450px, 46vw" width="1407" height="1760" alt={t('portraitAlt')} fetchPriority="high" decoding="async" />
-        <div className="art-caption"><ThemeCopy position="artwork" theme={theme} language={language} /><span aria-hidden="true">✳</span></div>
-      </Glass></div></div>
-      <a className="floating-social float-instagram glass-button" href={site.socials.find(s => s.id === 'instagram')!.href} target="_blank" rel="noopener noreferrer" aria-label={`Instagram (${t('external')})`}><BrandIcon name="instagram" /></a>
-      <a className="floating-social float-x glass-button" href={site.socials.find(s => s.id === 'x')!.href} target="_blank" rel="noopener noreferrer" aria-label={`X (${t('external')})`}><BrandIcon name="x" /></a>
-      <div className="floating-note glass-button"><Icon name="spark" /><span>{t('heroArtwork')}</span></div>
-    </m.div>
+    <dialog ref={viewer} className="hero-artwork-dialog" data-expanded={expanded} aria-label={t('portraitAlt')} onClose={() => setExpanded(false)} onClick={event => {
+      if (event.target === event.currentTarget) viewer.current?.close();
+    }}>
+      <div className="hero-artwork-view">
+        <div className="hero-artwork-tools">
+          <button className="icon-button" type="button" aria-label={t('fullscreen')} aria-pressed={expanded} onClick={() => setExpanded(value => !value)}><Icon name="expand" /></button>
+          <button className="icon-button" type="button" aria-label={t('close')} autoFocus onClick={() => viewer.current?.close()}><Icon name="close" /></button>
+        </div>
+        {opened && <Artwork src={portrait} alt={t('portraitAlt')} width="1407" height="1760" />}
+      </div>
+    </dialog>
   </section>;
 }
