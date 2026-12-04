@@ -66,9 +66,10 @@ test('the homepage omits the old introduction and actions across themes and lang
       await expect(hero.locator('.hero-fullname,.hero-intro,.hero-actions')).toHaveCount(0);
       await expect(hero).not.toContainText(/Lyont HaGoo LongDay|我是哈古久天、叫我久天就行！|I’m HaGoo LongDay\. Just call me LongDay!/);
       await expect(hero.getByRole('link', { name: /來打個招呼|角色設定|Come say hello|Character reference/ })).toHaveCount(0);
-      await expect(hero.locator('.eyebrow + #hero-heading + .hero-tagline + .identity-card')).toHaveCount(1);
+      await expect(hero.locator('.hero-heading > .eyebrow + #hero-heading')).toHaveCount(1);
       await expect(quote.locator('.theme-copy-ink')).toBeVisible();
-      await expect(hero.locator('.hero-copy + .hero-art .hero-image')).toBeVisible();
+      await expect(hero.locator('.hero-details > .hero-tagline + .identity-card')).toBeVisible();
+      await expect(hero.locator('.hero-heading + .hero-art .hero-image')).toBeVisible();
       const gap = await hero.evaluate(section => {
         const quote = section.querySelector('.hero-tagline')!.getBoundingClientRect();
         const card = section.querySelector('.identity-card')!.getBoundingClientRect();
@@ -140,7 +141,7 @@ test('gallery tabs, enlarged artwork and Escape work', async ({ page }) => {
 test('reduced motion and visitor animation control are respected', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'still');
-  await expect(page.locator('.art-float')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.hero-portrait')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.orb-one')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByRole('button', { name: '暫停動態效果', exact: true }).click();

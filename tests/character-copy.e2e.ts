@@ -72,7 +72,7 @@ test('character narration changes with the theme while objective data stays unch
 test('effective system theme updates all home copy without resetting scroll or the route', async ({ page }) => {
   await page.addInitScript(()=>sessionStorage.setItem('longday:opening','seen'));
   await page.goto('./');await page.getByTestId('theme-system').click();
-  await page.locator('.social-panel').scrollIntoViewIfNeeded();
+  await page.locator('.social-panel').evaluate(panel => panel.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const top=await page.evaluate(()=>scrollY);
   for(const theme of ['dark','light'] as const){
     await page.emulateMedia({colorScheme:theme});
@@ -89,7 +89,7 @@ test('effective system theme updates all home copy without resetting scroll or t
   await expect(page).not.toHaveURL(/#\/about/);
 });
 
-test('small artwork captions remain within the existing one-line frame in both languages', async ({ page }) => {
+test('small artwork captions fit the artwork frame in both languages', async ({ page }) => {
   await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:320,height:850});await page.goto('./');
   const before=await page.locator('.art-frame').boundingBox();
   for(const language of ['zh-TW','en'] as const){
