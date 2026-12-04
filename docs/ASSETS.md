@@ -4,7 +4,7 @@ The owner supplied and authorized all five character artworks. Artwork ownership
 
 | Original | Site asset |
 |---|---|
-| 2AF1547C86FC425C436D155DE216DF8A.png | lyont-hero.webp, lyont-hero-640.webp |
+| 2AF1547C86FC425C436D155DE216DF8A.png | lyont-hero.webp, lyont-hero-768.webp, lyont-hero-640.webp |
 | D528851497E918A056023A4046FBC03A.png | lyont-avatar.webp |
 | Camera1737132422730.avif.jpeg | lyont-illustration.webp |
 | db1af8320d5a4bd58e9adbc6ac693c60_720.png | lyont-reference-clothed.webp |
