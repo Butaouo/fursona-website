@@ -1,116 +1,67 @@
-name: Test and deploy LongDay to GitHub Pages
+name: Diagnose LongDay diary 4 (read only)
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       diagnose_google:
-        description: Read and validate Google publication without deploying
+        description: Validate Google publication without deploying
         type: boolean
         default: false
-
 permissions:
   contents: read
-
-concurrency:
-  group: longday-code-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  diagnose-google:
-    if: github.event_name == 'workflow_dispatch' && inputs.diagnose_google && vars.GOOGLE_SYNC_ENABLED == 'true'
+  diary-four:
+    if: github.ref == 'refs/heads/diagnose/diary-four' && inputs.diagnose_google
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-          cache: npm
       - run: npm ci
-      - name: Read and validate Google publication
-        env:
-          GOOGLE_DIAGNOSE_TARGET_FIRST: 'true'
-          GOOGLE_SYNC_ENABLED: 'true'
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          GOOGLE_PUBLICATION_SHEET_ID: ${{ secrets.GOOGLE_PUBLICATION_SHEET_ID }}
-          GOOGLE_RELATIONSHIP_FOLDER_ID: ${{ secrets.GOOGLE_RELATIONSHIP_FOLDER_ID }}
-          GOOGLE_ALLOW_EMPTY_PUBLICATION: ${{ vars.GOOGLE_ALLOW_EMPTY_PUBLICATION }}
-        run: node scripts/google-sync.mjs
-  verify:
-    if: github.event_name != 'workflow_dispatch' || !inputs.diagnose_google
-    runs-on: ubuntu-24.04
-    # The complete 220-case suite took 33 minutes before evidence upload.
-    # Allow aggregate runner/upload time; individual tests and audit gates stay unchanged.
-    timeout-minutes: 45
-    outputs:
-      content_hash: ${{ steps.manifest.outputs.content_hash }}
-      captured_at: ${{ steps.capture.outputs.at }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - name: Record publication capture time
-        id: capture
-        run: date -u '+at=%Y-%m-%dT%H:%M:%SZ' >> "$GITHUB_OUTPUT"
-      - name: Sync explicitly published Google content
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GOOGLE_SYNC_ENABLED == 'true'
+      - name: Check diary eligibility and sync output (no content logged)
         env:
           GOOGLE_SYNC_ENABLED: 'true'
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_PUBLICATION_SHEET_ID: ${{ secrets.GOOGLE_PUBLICATION_SHEET_ID }}
           GOOGLE_RELATIONSHIP_FOLDER_ID: ${{ secrets.GOOGLE_RELATIONSHIP_FOLDER_ID }}
-          GOOGLE_ALLOW_EMPTY_PUBLICATION: ${{ vars.GOOGLE_ALLOW_EMPTY_PUBLICATION }}
-        run: node scripts/google-sync.mjs
-      - name: Record production publication version
-        id: manifest
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        env:
-          PUBLICATION_CAPTURED_AT: ${{ steps.capture.outputs.at }}
-        run: node scripts/publication-manifest.mjs
-      - name: TypeScript and production build
-        id: build
-        run: npm run build
-      - name: Install browser test engines
-        run: npx playwright install --with-deps chromium firefox webkit
-      # Audit before the long browser suite for faster performance feedback.
-      # Every browser assertion still runs even if the audit fails; either failure blocks deployment.
-      - name: Audit mobile and desktop performance
-        if: success() || (failure() && steps.build.outcome == 'success')
-        run: npm run audit
-      # Xvfb supplies the Linux WebKit display backend; all assertions remain active.
-      - name: Test desktop, mobile, preferences, music, links and accessibility
-        if: success() || (failure() && steps.build.outcome == 'success')
-        run: xvfb-run -a npm run test:e2e -- --headed
-      - name: Upload verification evidence
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: verification-${{ github.sha }}
-          path: |
-            reports/
-            playwright-report/
-            test-results/
-          retention-days: 30
-      - name: Upload production site
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: verify
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/publish-pages.yml
-    with:
-      content_hash: ${{ needs.verify.outputs.content_hash }}
-      captured_at: ${{ needs.verify.outputs.captured_at }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          import { rows, sync, taipeiDate } from './scripts/google-sync.mjs';
+          const known = new Set(['diary-01', 'diary-02', 'diary-03']);
+          const today = taipeiDate();
+          const dateCode = value => {
+            const m = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})$/.exec(value || '');
+            if (!m) return value ? 'invalid' : 'missing';
+            const iso = [m[1], m[3].padStart(2, '0'), m[4].padStart(2, '0')].join('-');
+            const d = new Date(iso);
+            if (!Number.isFinite(d.valueOf()) || d.toISOString().slice(0, 10) !== iso) return 'invalid';
+            return iso > today ? 'future' : 'due';
+          };
+          let phase = 'starting', sheetRow;
+          const request = async (url, options) => {
+            const r = await fetch(url, options);
+            const u = new URL(url);
+            if (u.hostname === 'sheets.googleapis.com' && r.ok) {
+              const raw = await r.clone().json();
+              const source = rows(raw.valueRanges?.[0]?.values, true);
+              const candidates = source.filter(x => !known.has(x.id));
+              console.log(JSON.stringify({ articleRows: source.length, exactDiaryFourRows: source.filter(x => x.id === 'diary-04').length,
+                candidates: candidates.slice(0, 20).map(x => ({ row: x.sheetRow, exactId: x.id === 'diary-04', idPresent: !!x.id,
+                  status: ['published','draft'].includes(x.publishStatus) ? x.publishStatus : x.publishStatus ? 'other' : 'missing',
+                  date: dateCode(x.date), diaryKind: x.kind === 'diary', titlePresent: !!x.title,
+                  docIdPresent: !!x.docId, tabIdPresent: !!x.tabId })) }));
+            }
+            return r;
+          };
+          const output = process.env.RUNNER_TEMP + '/diary-four-catalog';
+          try {
+            const result = await sync({ request, output, today, report: x => { phase = x.phase; sheetRow = x.sheetRow; } });
+            const catalog = JSON.parse(await readFile(output + '/catalog.json', 'utf8'));
+            console.log(JSON.stringify({ articles: result.articles, diaryFourPresent: catalog.articles.some(x => x.id === 'diary-04') }));
+          } catch {
+            console.error(JSON.stringify({ diagnosticFailed: true, phase, sheetRow }));
+            process.exitCode = 1;
+          }
+          NODE
