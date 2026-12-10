@@ -50,33 +50,35 @@ test('theme and language choices persist; system changes are observed', async ({
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
-test('the homepage omits the old introduction and actions across themes and languages', async ({ page }) => {
-  // Both languages exercise four effective settings on software-rendered WebKit.
-  test.setTimeout(75000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const hero = page.locator('.hero');
-  const quote = hero.locator('.hero-tagline');
+test.describe('homepage omits the old introduction and actions', () => {
+  test.use({ reducedMotion: 'reduce' });
   for (const language of ['zh-TW', 'en'] as const) {
-    if (language === 'en') await page.getByRole('button', { name: 'Switch to English', exact: true }).click();
-    await expect(page.locator('html')).toHaveAttribute('lang', language);
     for (const [mode, scheme] of [['light', 'light'], ['dark', 'dark'], ['system', 'light'], ['system', 'dark']] as const) {
-      await page.emulateMedia({ colorScheme: scheme });
-      await page.getByTestId(`theme-${mode}`).click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
-      await expect(hero.locator('.hero-fullname,.hero-intro,.hero-actions')).toHaveCount(0);
-      await expect(hero).not.toContainText(/Lyont HaGoo LongDay|我是哈古久天、叫我久天就行！|I’m HaGoo LongDay\. Just call me LongDay!/);
-      await expect(hero.getByRole('link', { name: /來打個招呼|角色設定|Come say hello|Character reference/ })).toHaveCount(0);
-      await expect(hero.locator('.hero-heading > .eyebrow + #hero-heading')).toHaveCount(1);
-      await expect(quote.locator('.theme-copy-ink')).toBeVisible();
-      await expect(hero.locator('.hero-details > .hero-tagline + .identity-card')).toBeVisible();
-      await expect(hero.locator('.hero-heading + .hero-art .hero-image')).toBeVisible();
-      const gap = await hero.evaluate(section => {
-        const quote = section.querySelector('.hero-tagline')!.getBoundingClientRect();
-        const card = section.querySelector('.identity-card')!.getBoundingClientRect();
-        return card.top - quote.bottom;
+      test(`in ${language}, ${mode} setting with ${scheme} system palette`, async ({ page }, info) => {
+        test.setTimeout(75000);
+        const press = (button: ReturnType<Page['getByRole']>) => info.project.use.hasTouch ? button.tap() : button.click();
+        const hero = page.locator('.hero');
+        const quote = hero.locator('.hero-tagline');
+        if (language === 'en') await press(page.getByRole('button', { name: 'Switch to English', exact: true }));
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        await page.emulateMedia({ colorScheme: scheme });
+        await press(page.getByTestId(`theme-${mode}`));
+        await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+        await expect(hero.locator('.hero-fullname,.hero-intro,.hero-actions')).toHaveCount(0);
+        await expect(hero).not.toContainText(/Lyont HaGoo LongDay|我是哈古久天、叫我久天就行！|I’m HaGoo LongDay\. Just call me LongDay!/);
+        await expect(hero.getByRole('link', { name: /來打個招呼|角色設定|Come say hello|Character reference/ })).toHaveCount(0);
+        await expect(hero.locator('.hero-heading > .eyebrow + #hero-heading')).toHaveCount(1);
+        await expect(quote.locator('.theme-copy-ink')).toBeVisible();
+        await expect(hero.locator('.hero-details > .hero-tagline + .identity-card')).toBeVisible();
+        await expect(hero.locator('.hero-heading + .hero-art .hero-image')).toBeVisible();
+        const gap = await hero.evaluate(section => {
+          const quote = section.querySelector('.hero-tagline')!.getBoundingClientRect();
+          const card = section.querySelector('.identity-card')!.getBoundingClientRect();
+          return card.top - quote.bottom;
+        });
+        expect(gap).toBeGreaterThanOrEqual(8);
+        expect(gap).toBeLessThanOrEqual(24);
       });
-      expect(gap).toBeGreaterThanOrEqual(8);
-      expect(gap).toBeLessThanOrEqual(24);
     }
   }
 });
