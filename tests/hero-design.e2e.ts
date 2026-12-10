@@ -8,21 +8,26 @@ test('the whole portrait is in the mobile first view and opens at full size', as
   const image = page.locator('.hero-image');
   for (const [width, height] of [[375, 667], [390, 844], [393, 852], [430, 932]]) {
     await page.setViewportSize({ width, height });
-    const layout = await image.evaluate(node => {
-      const rect = node.getBoundingClientRect();
-      return {
-        portrait: rect,
-        viewport: window.visualViewport?.height ?? innerHeight,
-        heading: document.querySelector('#hero-heading')!.getBoundingClientRect(),
-        quote: document.querySelector('.hero-tagline')!.getBoundingClientRect(),
-        scrollWidth: document.documentElement.scrollWidth,
-      };
-    });
-    expect(layout.scrollWidth).toBeLessThanOrEqual(width);
-    expect(layout.heading.bottom).toBeLessThan(layout.portrait.top);
-    expect(layout.portrait.width).toBeGreaterThan(width * .87);
-    expect(layout.portrait.bottom).toBeLessThanOrEqual(layout.viewport);
-    expect(layout.portrait.bottom).toBeLessThan(layout.quote.top);
+    // A desktop-to-mobile resize can expose the new visual viewport before
+    // the browser recomputes the old desktop type metrics. Assert on a
+    // painted mobile layout, with the same strict first-view limits.
+    await expect(async () => {
+      const layout = await image.evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        return {
+          portrait: rect,
+          viewport: window.visualViewport?.height ?? innerHeight,
+          heading: document.querySelector('#hero-heading')!.getBoundingClientRect(),
+          quote: document.querySelector('.hero-tagline')!.getBoundingClientRect(),
+          scrollWidth: document.documentElement.scrollWidth,
+        };
+      });
+      expect(layout.scrollWidth).toBeLessThanOrEqual(width);
+      expect(layout.heading.bottom).toBeLessThan(layout.portrait.top);
+      expect(layout.portrait.width).toBeGreaterThan(width * .87);
+      expect(layout.portrait.bottom).toBeLessThanOrEqual(layout.viewport);
+      expect(layout.portrait.bottom).toBeLessThan(layout.quote.top);
+    }).toPass({ timeout: 3000 });
   }
   const trigger = page.getByRole('button', { name: '查看完整圖片' });
   await trigger.click();
