@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   diagnose-google:
-    if: github.event_name == 'workflow_dispatch' && inputs.diagnose_google && vars.GOOGLE_SYNC_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.diagnose_google && vars.GOOGLE_SYNC_ENABLED == 'true' && github.ref != 'refs/heads/rehearsal/longday-google-sync'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -39,8 +39,55 @@ jobs:
           GOOGLE_RELATIONSHIP_FOLDER_ID: ${{ secrets.GOOGLE_RELATIONSHIP_FOLDER_ID }}
           GOOGLE_ALLOW_EMPTY_PUBLICATION: ${{ vars.GOOGLE_ALLOW_EMPTY_PUBLICATION }}
         run: node scripts/google-sync.mjs
+  rehearse-reviewed-publication:
+    if: github.event_name == 'workflow_dispatch' && inputs.diagnose_google && github.ref == 'refs/heads/rehearsal/longday-google-sync'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify frozen source and required sync
+        env:
+          ENABLED: ${{ vars.GOOGLE_SYNC_ENABLED }}
+        run: |
+          set -eu
+          test "$ENABLED" = true
+          set -o pipefail
+          git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 !~ /^scripts\/release-rehearsal\//' | sha256sum --check <(printf "%s\n" 'f7323cbc45c43cdc75c53ee8b4a06ca9aaa4122aaeae34e273a7ffd18a297ee3  -')
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Capture checksum-verified live publication
+        run: node scripts/release-rehearsal/capture.mjs "$RUNNER_TEMP/longday-baseline.json"
+      - name: Sync actual Google publication locally
+        env:
+          GOOGLE_SYNC_ENABLED: 'true'
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_PUBLICATION_SHEET_ID: ${{ secrets.GOOGLE_PUBLICATION_SHEET_ID }}
+          GOOGLE_RELATIONSHIP_FOLDER_ID: ${{ secrets.GOOGLE_RELATIONSHIP_FOLDER_ID }}
+          GOOGLE_ALLOW_EMPTY_PUBLICATION: ${{ vars.GOOGLE_ALLOW_EMPTY_PUBLICATION }}
+        run: node scripts/google-sync.mjs
+      - name: Check Google output before build
+        run: node scripts/release-rehearsal/check-catalog.mjs "$RUNNER_TEMP/longday-baseline.json" public/content/catalog.json
+      - run: npm run build
+      - name: Check built content and original diary routes
+        run: |
+          set -eu
+          node scripts/release-rehearsal/check-catalog.mjs "$RUNNER_TEMP/longday-baseline.json" dist/content/catalog.json
+          npx playwright install --with-deps webkit
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4188 --strictPort &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 8 --retry-delay 1 --retry-connrefused http://127.0.0.1:4188/ -o /dev/null
+          node scripts/release-rehearsal/diary-routes.mjs "$RUNNER_TEMP/longday-baseline.json"
   verify:
-    if: github.event_name != 'workflow_dispatch' || !inputs.diagnose_google
+    if: github.ref != 'refs/heads/rehearsal/longday-google-sync' && (github.event_name != 'workflow_dispatch' || !inputs.diagnose_google)
     runs-on: ubuntu-24.04
     # The complete 220-case suite took 33 minutes before evidence upload.
     # Allow aggregate runner/upload time; individual tests and audit gates stay unchanged.
@@ -59,6 +106,14 @@ jobs:
       - name: Record publication capture time
         id: capture
         run: date -u '+at=%Y-%m-%dT%H:%M:%SZ' >> "$GITHUB_OUTPUT"
+      - name: Require Google Sync and capture existing publication before releasing
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          ENABLED: ${{ vars.GOOGLE_SYNC_ENABLED }}
+        run: |
+          set -eu
+          test "$ENABLED" = true || { echo "Google Sync must be enabled for a production release"; exit 1; }
+          node scripts/release-rehearsal/capture.mjs "$RUNNER_TEMP/longday-baseline.json"
       - name: Sync explicitly published Google content
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GOOGLE_SYNC_ENABLED == 'true'
         env:
@@ -98,6 +153,9 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 30
+      - name: Block release if existing publication regresses
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: node scripts/release-rehearsal/check-catalog.mjs "$RUNNER_TEMP/longday-baseline.json" dist/content/catalog.json
       - name: Upload production site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
