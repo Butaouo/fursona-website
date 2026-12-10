@@ -57,7 +57,7 @@ jobs:
           set -eu
           test "$ENABLED" = true
           set -o pipefail
-          git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 !~ /^scripts\/release-rehearsal\//' | sha256sum --check <(printf "%s\n" 'cc1efdb290d30a3f475a51a6c692658d27f708be0605501da45186a0536c5b76  -')
+          git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 !~ /^scripts\/release-rehearsal\//' | sha256sum --check <(printf "%s\n" '5c6e6cfb79b432b91f72b6dde860c9889cf7f9a61a8625d408df66e2f4436fe7  -')
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
