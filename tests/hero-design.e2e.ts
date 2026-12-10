@@ -2,33 +2,45 @@ import { expect, test } from '@playwright/test';
 import { characterText } from '../src/config/characterCopy';
 import { expectThemeColors } from './theme';
 
-test('the whole portrait is in the mobile first view and opens at full size', async ({ page }) => {
+for (const [width, height] of [[375, 667], [390, 844], [393, 852], [430, 932]]) {
+  // This is the first view on each phone, not a page resizing an existing
+  // mobile context (which can retain the device viewport on WebKit).
+  test.describe(`portrait on a fresh ${width}×${height} viewport`, () => {
+    test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
+    test('the full portrait and heading fit before scrolling', async ({ page }) => {
+      await page.goto('./');
+      const image = page.locator('.hero-image');
+      await expect(image).toBeVisible();
+      await image.evaluate((node: HTMLImageElement) => node.decode());
+      await expect(async () => {
+        const layout = await image.evaluate(node => {
+          const rect = node.getBoundingClientRect();
+          return {
+            portrait: rect,
+            viewport: window.visualViewport?.height ?? innerHeight,
+            heading: document.querySelector('#hero-heading')!.getBoundingClientRect(),
+            quote: document.querySelector('.hero-tagline')!.getBoundingClientRect(),
+            layoutWidth: document.documentElement.clientWidth,
+            scrollWidth: document.documentElement.scrollWidth,
+          };
+        });
+        // A headed desktop reserves a native scrollbar; compare the image
+        // against the drawable width without losing the no-overflow check.
+        expect(layout.layoutWidth).toBeLessThanOrEqual(width);
+        expect(layout.layoutWidth).toBeGreaterThanOrEqual(width - 20);
+        expect(layout.scrollWidth).toBeLessThanOrEqual(layout.layoutWidth);
+        expect(layout.heading.bottom).toBeLessThan(layout.portrait.top);
+        expect(layout.portrait.width).toBeGreaterThan(layout.layoutWidth * .87);
+        expect(layout.portrait.bottom).toBeLessThanOrEqual(layout.viewport);
+        expect(layout.portrait.bottom).toBeLessThan(layout.quote.top);
+      }).toPass({ timeout: 3000 });
+    });
+  });
+}
+
+test('the original portrait opens at full size and restores focus', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  const image = page.locator('.hero-image');
-  for (const [width, height] of [[375, 667], [390, 844], [393, 852], [430, 932]]) {
-    await page.setViewportSize({ width, height });
-    // A desktop-to-mobile resize can expose the new visual viewport before
-    // the browser recomputes the old desktop type metrics. Assert on a
-    // painted mobile layout, with the same strict first-view limits.
-    await expect(async () => {
-      const layout = await image.evaluate(node => {
-        const rect = node.getBoundingClientRect();
-        return {
-          portrait: rect,
-          viewport: window.visualViewport?.height ?? innerHeight,
-          heading: document.querySelector('#hero-heading')!.getBoundingClientRect(),
-          quote: document.querySelector('.hero-tagline')!.getBoundingClientRect(),
-          scrollWidth: document.documentElement.scrollWidth,
-        };
-      });
-      expect(layout.scrollWidth).toBeLessThanOrEqual(width);
-      expect(layout.heading.bottom).toBeLessThan(layout.portrait.top);
-      expect(layout.portrait.width).toBeGreaterThan(width * .87);
-      expect(layout.portrait.bottom).toBeLessThanOrEqual(layout.viewport);
-      expect(layout.portrait.bottom).toBeLessThan(layout.quote.top);
-    }).toPass({ timeout: 3000 });
-  }
   const trigger = page.getByRole('button', { name: '查看完整圖片' });
   await trigger.click();
   const dialog = page.getByRole('dialog');
@@ -47,7 +59,7 @@ test('the whole portrait is in the mobile first view and opens at full size', as
   await expect(trigger).toBeFocused();
 });
 
-test('palette, selector and copy retarget while the background remains paused', async ({ page }) => {
+test('palette, selector and copy retarget while the background remains paused', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('longday:opening', 'seen');
     localStorage.setItem('longday:theme', 'light');
@@ -59,20 +71,26 @@ test('palette, selector and copy retarget while the background remains paused', 
   await expect(root).toHaveAttribute('data-motion', 'still');
   const quote = page.locator('.hero-tagline .theme-copy-ink');
   await expect(quote).toHaveText(characterText('home', 'light', 'zh-TW'));
-  await page.getByTestId('theme-dark').dispatchEvent('click');
+  const choose = async (theme: string) => {
+    const button = page.getByTestId(`theme-${theme}`);
+    if (testInfo.project.use.hasTouch) await button.tap();
+    else await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  };
+  await choose('dark');
   await expect(root).toHaveAttribute('data-theme', 'dark');
   // CSS transitions can begin on the next compositor frame. Inspect the
   // transition itself rather than assume the test runner can sample a frame.
-  await expect.poll(() => root.evaluate(node => node.getAnimations().some(animation =>
+  await expect.poll(() => page.locator('.theme-selection').evaluate(node => node.getAnimations().some(animation =>
     animation.effect?.getTiming().duration === 700))).toBe(true);
-  await page.getByTestId('theme-light').dispatchEvent('click');
-  await page.getByTestId('theme-dark').dispatchEvent('click');
+  await choose('light');
+  await choose('dark');
   await expect(quote).toHaveText(characterText('home', 'dark', 'zh-TW'));
   await expect(quote).toHaveCount(1);
   await expectThemeColors(page, 'dark');
   await expect(page.locator('.orb-one')).toHaveCSS('animation-name', 'none');
   await expect(page.getByTestId('opening')).toHaveCount(0);
-  await page.getByTestId('theme-system').dispatchEvent('click');
+  await choose('system');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expectThemeColors(page, 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
