@@ -136,14 +136,14 @@ test('world tabs preserve the same live glow and render the same background in b
   const glow = page.locator('.ambient .orb-one');
   const original = await glow.evaluateHandle(element => ({
     element, animation: element.getAnimations().find(candidate =>
-      candidate instanceof CSSAnimation && candidate.animationName === 'ambient-drift'),
+      candidate instanceof CSSAnimation && candidate.animationName === 'solar-current'),
   }));
   for (const [route, title] of [['regions', '地區'], ['relationships', '關係網']]) {
     await page.locator(`a[href="#/world/${route}"]`).click();
     await expect(page.locator('main h1')).toContainText(title);
     expect(await original.evaluate(({ element, animation }) =>
       document.querySelector('.ambient .orb-one') === element && animation && element.getAnimations().find(candidate =>
-      candidate instanceof CSSAnimation && candidate.animationName === 'ambient-drift') === animation
+      candidate instanceof CSSAnimation && candidate.animationName === 'solar-current') === animation
     )).toBe(true);
     await expect(page.locator('.ambient')).toHaveAttribute('data-scene', 'world');
   }
