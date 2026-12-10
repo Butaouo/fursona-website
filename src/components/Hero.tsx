@@ -7,7 +7,7 @@ import { AnimatedText } from './AnimatedText';
 import { ThemeCopy } from './ThemeCopy';
 import type { EffectiveTheme } from '../config/characterCopy';
 
-const portraitSizes = '(max-width: 600px) calc(100vw - 36px), (max-width: 760px) 492px, (max-width: 1100px) 54vw, 560px';
+const portraitSizes = '(max-width: 535px) calc(100vw - 36px), (max-width: 760px) 500px, (max-width: 1100px) 43vw, 520px';
 const portrait = asset(site.images.hero);
 const portraitSources = `${asset(site.images.heroSmall)} 640w, ${asset(site.images.heroMedium)} 768w, ${portrait} 1120w`;
 
@@ -21,7 +21,7 @@ export function Hero({ language, theme }: { language: Language; theme: Effective
     <div className="hero-heading">
       <div className="eyebrow"><span className="sun-dot" />HAGOO LONGDAY</div>
       <h1 id="hero-heading" className={language === 'en' ? 'english-heading' : undefined}>
-        <AnimatedText>{t('heroTitle')}</AnimatedText><span className="heading-star" aria-hidden="true">✳</span>
+        <AnimatedText>{t('heroTitle')}</AnimatedText><span className="heading-star" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span>
       </h1>
     </div>
     <figure className="hero-art art-frame">

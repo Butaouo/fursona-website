@@ -10,6 +10,7 @@ export function ThemeCopy({ position, theme, language, className = '' }: { posit
   const firstText = useRef(text);
   const previous = useRef({ theme, text });
   const active = useRef<Animation | null>(null);
+  const deadline = useRef<number | undefined>(undefined);
 
   useLayoutEffect(() => {
     const node = ink.current;
@@ -20,6 +21,7 @@ export function ThemeCopy({ position, theme, language, className = '' }: { posit
     const opacity = active.current ? Number(getComputedStyle(node).opacity) : 1;
     active.current?.cancel();
     active.current = null;
+    window.clearTimeout(deadline.current);
 
     // React owns the reserved layout and accessible value. This single visual
     // leaf swaps only after fading out, and can reverse without queuing exits.
@@ -28,9 +30,10 @@ export function ThemeCopy({ position, theme, language, className = '' }: { posit
       return;
     }
 
-    const half = themeChanged ? 350 : 250;
+    const fadeOutTime = themeChanged ? 300 : 250;
+    const fadeInTime = themeChanged ? 400 : 250;
     const fadeIn = (start: number) => {
-      const enter = node.animate([{ opacity: start }, { opacity: 1 }], { duration: half, easing: 'ease-out' });
+      const enter = node.animate([{ opacity: start }, { opacity: 1 }], { duration: fadeInTime, easing: 'cubic-bezier(.22,.68,.33,1)' });
       active.current = enter;
       void enter.finished.then(() => {
         if (active.current === enter) active.current = null;
@@ -41,17 +44,26 @@ export function ThemeCopy({ position, theme, language, className = '' }: { posit
       return;
     }
 
-    const exit = node.animate([{ opacity }, { opacity: 0 }], { duration: half, easing: 'ease-in', fill: 'forwards' });
+    const exit = node.animate([{ opacity }, { opacity: 0 }], { duration: fadeOutTime, easing: 'cubic-bezier(.4,.02,.41,1)', fill: 'forwards' });
     active.current = exit;
-    void exit.finished.then(() => {
+    // A compositor can defer its completion notification while no frames
+    // are painted. Don't leave the old quote showing in the new palette.
+    const swap = (animate: boolean) => {
       if (active.current !== exit) return;
+      window.clearTimeout(deadline.current);
       node.textContent = text;
-      fadeIn(0);
       exit.cancel();
-    }, () => {});
+      active.current = null;
+      if (animate) fadeIn(0);
+    };
+    deadline.current = window.setTimeout(() => swap(false), fadeOutTime + 100);
+    void exit.finished.then(() => swap(true), () => {});
   }, [enabled, text, theme]);
 
-  useLayoutEffect(() => () => active.current?.cancel(), []);
+  useLayoutEffect(() => () => {
+    window.clearTimeout(deadline.current);
+    active.current?.cancel();
+  }, []);
 
   return <span className={`theme-copy ${className}`} data-copy-position={position}>
     <span className="sr-only" data-copy-current>{text}</span>
