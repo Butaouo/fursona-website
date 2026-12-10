@@ -134,9 +134,13 @@
   transition: none !important;
 }
 
-/* Resolve the animated token at the offscreen footer itself. Some WebKit
-   compositors keep a cached inherited body color until this area is painted. */
-.site-footer .footer-brand { color: var(--text); }
+/* Animate the footer's own color. WebKit can keep an old registered
+   inherited color for a previously offscreen footer during rapid retargeting. */
+.site-footer .footer-brand { color: #302b22; }
+:root[data-theme=dark] .site-footer .footer-brand { color: #f7f0e4; }
+:root[data-theme-ready] .site-footer .footer-brand {
+  transition: color var(--theme-duration) var(--theme-ease);
+}
 
 /* Chrome and WebKit can keep the exposed navigation ink legible as the
    warm paper passes through its middle tone. The normal palette returns

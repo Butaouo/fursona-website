@@ -19,7 +19,17 @@ const ContentPages = lazy(() => import('./pages/ContentPages'));
 // Render the opening and primary content without parsing the full gesture and
 // layout engine first. Load the same complete feature bundle immediately after
 // mounting; animations, drag and shared layout transitions remain available.
-const loadMotionFeatures = () => import('./motionFeatures').then(module => module.default);
+const loadMotionFeatures = async () => {
+  // Give the preloaded artwork a paint opportunity before compiling the
+  // gesture/layout chunk. The opening and day/night palette are CSS-driven.
+  if (document.visibilityState === 'visible') {
+    await Promise.race([
+      new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      new Promise<void>(resolve => setTimeout(resolve, 120)),
+    ]);
+  }
+  return (await import('./motionFeatures')).default;
+};
 
 export default function App() {
   const { t } = useTranslation();
