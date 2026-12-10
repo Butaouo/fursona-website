@@ -45,6 +45,16 @@
 .opening[data-phase=playing] .opening-signature{animation:opening-sign 4.6s both}
 .opening[data-phase=playing] .opening-horizon{animation:opening-line 4.6s both}
 .opening[data-phase=playing] .glow-gold{animation:opening-gold 4.6s both}.opening[data-phase=playing] .glow-amber{animation:opening-amber 4.6s both}
+/* The shutters cover this decorative layer until the split. Don't ask the
+   compositor to paint its five moving fields underneath an opaque overlay. */
+body:has(.opening) .ambient { visibility: hidden; }
+body:has(.opening[data-phase=playing]) .ambient {
+  animation: opening-light-ready 3.35s step-end forwards;
+}
+body:has(.opening[data-phase=playing][data-visible=false]) .ambient {
+  animation-play-state: paused;
+}
+@keyframes opening-light-ready { from { visibility: hidden; } to { visibility: visible; } }
 .opening[data-visible=false] *,.opening[data-visible=false] .opening-shutter::after{animation-play-state:paused!important}
 /* The shutters and gold edges take over at 76% (3496 ms). */
 @keyframes shutter-up{0%,76%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-102%,0)}}
