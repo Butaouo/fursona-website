@@ -77,12 +77,23 @@ test('palette, selector and copy retarget while the background remains paused', 
     else await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
   };
+  const selection = page.locator('.theme-selection');
+  // Subscribe before the trusted input so a busy runner cannot miss the
+  // animation between the click and the next Playwright round trip.
+  const before = await selection.evaluate(node => {
+    const slider = node as HTMLElement;
+    const style = getComputedStyle(slider);
+    const initial = { transform: style.transform, duration: style.transitionDuration };
+    slider.addEventListener('transitionrun', event => {
+      if (event.propertyName === 'transform') slider.dataset.transitionRan = 'true';
+    });
+    return initial;
+  });
+  expect(before.duration).toBe('0.7s');
   await choose('dark');
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  // CSS transitions can begin on the next compositor frame. Inspect the
-  // transition itself rather than assume the test runner can sample a frame.
-  await expect.poll(() => page.locator('.theme-selection').evaluate(node => node.getAnimations().some(animation =>
-    animation.effect?.getTiming().duration === 700))).toBe(true);
+  await expect(selection).toHaveAttribute('data-transition-ran', 'true');
+  await expect(selection).not.toHaveCSS('transform', before.transform);
   await choose('light');
   await choose('dark');
   await expect(quote).toHaveText(characterText('home', 'dark', 'zh-TW'));
