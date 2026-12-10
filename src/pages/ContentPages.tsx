@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { AnimatePresence, LayoutGroup, m } from 'motion/react';
+import { AnimatePresence, LayoutGroup, LazyMotion, MotionConfig, domMax, m } from 'motion/react';
 import { asset, type Language } from '../config/site';
 import { copy, localized, readCatalog, type Article, type Catalog, type Product, type TextRun } from '../content';
 import { AnimatedText, AnimationContext } from '../components/AnimatedText';
@@ -176,7 +176,7 @@ function Shop({ catalog, language }: Props & { catalog:Catalog }) {
   const products=[...catalog.products].filter(p => !p.placeholder).sort((a,b)=>a.order-b.order);
   return <><PageTitle title="shop" intro="shopIntro" language={language}/><LayoutGroup>{products.length > 0 && <div className="shop-grid" inert={selected?true:undefined}>{products.map(p=><m.button key={p.id} layoutId={`product-${p.id}`} className="product-card glass" onClick={()=>setSelected(p)} animate={{opacity:selected&&selected.id!==p.id?.16:1}} whileHover={{y:-4}} whileTap={{scale:.985}}>{p.image && <Media src={p.image} alt="" retryable={false}/>}<div className="product-card-copy"><span className="eyebrow">{localized(p.status,language)}</span><h2>{localized(p.name,language)}</h2><p>{localized(p.summary,language)}</p>{p.price&&<strong>{p.price}</strong>}<span className="text-link">{copy('preview',language)} ↗</span></div></m.button>)}</div>}<AnimatePresence>{selected&&<ProductDetail product={selected} language={language} onClose={closeRef.current}/>}</AnimatePresence></LayoutGroup></>;
 }
-export default function ContentPages({ route, language, theme }: Props & { route:string; theme: EffectiveTheme }) {
+function PublicationPages({ route, language, theme }: Props & { route:string; theme: EffectiveTheme }) {
   const [catalog,setCatalog]=useState<Catalog|null>(null);
   const [error,setError]=useState(false);
   const [attempt,setAttempt]=useState(0);
@@ -192,4 +192,12 @@ export default function ContentPages({ route, language, theme }: Props & { route
     ? <Archive catalog={catalog} language={language} id={id} kind={diary ? 'diary' : 'novel'} />
     : section === 'world' ? <World catalog={catalog} route={route} language={language} />
     : <Shop catalog={catalog} language={language} />}</div>;
+}
+
+/** Put motion features in the content chunk, not on the first home paint. */
+export default function ContentPages(props: Parameters<typeof PublicationPages>[0]) {
+  const enabled = useContext(AnimationContext);
+  return <LazyMotion features={domMax}><MotionConfig reducedMotion={enabled ? 'user' : 'always'}>
+    <PublicationPages {...props} />
+  </MotionConfig></LazyMotion>;
 }
