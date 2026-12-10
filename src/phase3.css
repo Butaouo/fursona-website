@@ -71,6 +71,10 @@ body:has(.opening[data-phase=playing][data-visible=false]) .ambient {
 .page-rule-bottom{bottom:-8px}
 /* Pages and individual reader layers move on separate timelines. */
 .route-scene{position:relative;transform-origin:50% 18%}
+@media(prefers-reduced-motion:no-preference){
+  .route-scene[data-enter]{animation:route-enter .32s cubic-bezier(.22,1,.36,1)}
+}
+@keyframes route-enter{from{opacity:0;transform:translateY(24px) scale(.985)}to{opacity:1;transform:none}}
 .route-light{position:fixed;inset:0;z-index:6;pointer-events:none;background:linear-gradient(110deg,transparent 20%,rgba(246,190,72,.13) 48%,transparent 72%);animation:route-sweep .7s cubic-bezier(.22,1,.36,1) both}
 @keyframes route-sweep{from{transform:translateX(-70%);opacity:0}30%{opacity:1}to{transform:translateX(70%);opacity:0}}
 .scene-reveal{opacity:1}
