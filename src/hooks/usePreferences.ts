@@ -21,18 +21,39 @@ export function usePreferences() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = effectiveTheme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effectiveTheme === 'dark' ? '#1b1915' : '#f7f2e8');
+    const dark = effectiveTheme === 'dark';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1b1915' : '#f7f2e8');
+    if (!root.hasAttribute('data-theme-ready')) return;
+    // A paused compositor can leave CSS transitions holding an old
+    // palette. If that happens, commit the selected theme explicitly,
+    // without touching the ambient animations or resetting the scene.
+    root.dataset.themeChanging = '';
+    let release = 0;
+    const settle = window.setTimeout(() => {
+      delete root.dataset.themeChanging;
+      const expected = dark ? 'rgb(27, 25, 21)' : 'rgb(247, 242, 232)';
+      if (getComputedStyle(document.body).backgroundColor === expected) return;
+      root.dataset.themeSettling = '';
+      // Flush the subtree, not just the body: inheriting controls may
+      // otherwise keep an older palette until they become visible.
+      void document.body.offsetHeight;
+      release = window.setTimeout(() => { delete root.dataset.themeSettling; }, 40);
+    }, 800);
+    return () => {
+      window.clearTimeout(settle);
+      window.clearTimeout(release);
+      delete root.dataset.themeChanging;
+      delete root.dataset.themeSettling;
+    };
   }, [effectiveTheme]);
   useEffect(() => {
     const root = document.documentElement;
     if (!('registerProperty' in CSS)) root.dataset.themeInterpolation = 'legacy';
-    // The inline bootstrap supplies the first palette. Enable transitions
-    // after its computed values are established, including on a cold load.
-    const frame = requestAnimationFrame(() => {
-      getComputedStyle(root).getPropertyValue('--bg');
-      root.dataset.themeReady = '';
-    });
-    return () => cancelAnimationFrame(frame);
+    // The inline bootstrap already installed the initial theme. Flush that
+    // palette before enabling transitions, even when the browser defers
+    // animation frames on a motion-paused or not-yet-painted page.
+    getComputedStyle(root).getPropertyValue('--bg');
+    root.dataset.themeReady = '';
   }, []);
   useEffect(() => { savePreference('theme', theme); }, [theme]);
   useEffect(() => {
