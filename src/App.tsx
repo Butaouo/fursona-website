@@ -22,13 +22,25 @@ const ContentPages = lazy(() => import('./pages/ContentPages'));
 const loadMotionFeatures = async () => {
   // Give the preloaded artwork a paint opportunity before compiling the
   // gesture/layout chunk. The opening and day/night palette are CSS-driven.
+  let departing = false;
+  const onPageHide = (event: PageTransitionEvent) => { departing = !event.persisted; };
+  window.addEventListener('pagehide', onPageHide, { once: true });
   if (document.visibilityState === 'visible') {
     await Promise.race([
       new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
       new Promise<void>(resolve => setTimeout(resolve, 120)),
     ]);
   }
-  return (await import('./motionFeatures')).default;
+  try {
+    return (await import('./motionFeatures')).default;
+  } catch (error) {
+    // WebKit can cancel this deferred module request when navigating away.
+    // Do not report a runtime failure in a document that is being discarded.
+    if (departing) return new Promise<never>(() => {});
+    throw error;
+  } finally {
+    window.removeEventListener('pagehide', onPageHide);
+  }
 };
 
 export default function App() {

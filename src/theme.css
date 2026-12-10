@@ -1,10 +1,6 @@
 /* Register the existing palette at its source so shared UI follows one
    interpolated palette rather than adding transitions to every descendant. */
 @property --bg { syntax: "<color>"; inherits: true; initial-value: #f7f2e8; }
-@property --text { syntax: "<color>"; inherits: true; initial-value: #302b22; }
-@property --muted { syntax: "<color>"; inherits: true; initial-value: #756b5b; }
-@property --faint { syntax: "<color>"; inherits: true; initial-value: #8a7b67; }
-@property --accent { syntax: "<color>"; inherits: true; initial-value: #805018; }
 @property --gold { syntax: "<color>"; inherits: true; initial-value: #edb744; }
 @property --button { syntax: "<color>"; inherits: true; initial-value: #302c23; }
 @property --button-text { syntax: "<color>"; inherits: true; initial-value: #fffaf0; }
@@ -31,7 +27,7 @@
   --spark-clarity: 73%;
 }
 :root[data-theme-ready] {
-  transition-property: --bg, --text, --muted, --faint, --accent, --gold, --button, --button-text, --glass, --glass-edge, --line, --shadow, --surface, --hover, --hero-halo, --hero-shadow, --spark-clarity;
+  transition-property: --bg, --gold, --button, --button-text, --glass, --glass-edge, --line, --shadow, --surface, --hover, --hero-halo, --hero-shadow, --spark-clarity;
   transition-duration: var(--theme-duration);
   transition-timing-function: var(--theme-ease);
 }
@@ -134,12 +130,18 @@
   transition: none !important;
 }
 
-/* Animate the footer's own color. WebKit can keep an old registered
-   inherited color for a previously offscreen footer during rapid retargeting. */
-.site-footer .footer-brand { color: #302b22; }
-:root[data-theme=dark] .site-footer .footer-brand { color: #f7f0e4; }
-:root[data-theme-ready] .site-footer .footer-brand {
-  transition: color var(--theme-duration) var(--theme-ease);
+/* WebKit may retain an old animated inherited variable on offscreen
+   descendants. Keep reading tokens unregistered and animate the rendered
+   colors instead, so offscreen text also resolves to the current palette. */
+.site-footer :is(.footer-brand, .back-top),
+.character-file .file-section-top h2 { color: var(--text); }
+:root[data-theme-ready] :is(body, .site-footer :is(.footer-brand, .footer-brand > span, .back-top, p, small),
+  .character-file :is(.file-intro, .file-breadcrumb, .file-name, .file-summary, .file-quote, .file-index,
+    .file-section-top h2, .section-id, .file-facts dt, .file-facts dd, .color-label, .color-label small, .palette-description)) {
+  transition: color var(--theme-duration) cubic-bezier(.45,.02,.31,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-ready] { transition: none !important; }
 }
 
 /* Chrome and WebKit can keep the exposed navigation ink legible as the
