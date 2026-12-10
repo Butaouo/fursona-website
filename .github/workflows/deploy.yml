@@ -57,7 +57,7 @@ jobs:
           set -eu
           test "$ENABLED" = true
           set -o pipefail
-          git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 !~ /^scripts\/release-rehearsal\//' | sha256sum --check <(printf "%s\n" 'f7323cbc45c43cdc75c53ee8b4a06ca9aaa4122aaeae34e273a7ffd18a297ee3  -')
+          git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 !~ /^scripts\/release-rehearsal\//' | sha256sum --check <(printf "%s\n" 'b335610f05eeb66e83d9383790877733167373416dff91f544fc3f6de5905c6d  -')
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -89,9 +89,7 @@ jobs:
   verify:
     if: github.ref != 'refs/heads/rehearsal/longday-google-sync' && (github.event_name != 'workflow_dispatch' || !inputs.diagnose_google)
     runs-on: ubuntu-24.04
-    # The complete 220-case suite took 33 minutes before evidence upload.
-    # Allow aggregate runner/upload time; individual tests and audit gates stay unchanged.
-    timeout-minutes: 45
+    timeout-minutes: 25
     outputs:
       content_hash: ${{ steps.manifest.outputs.content_hash }}
       captured_at: ${{ steps.capture.outputs.at }}
@@ -132,26 +130,14 @@ jobs:
       - name: TypeScript and production build
         id: build
         run: npm run build
-      - name: Install browser test engines
-        run: npx playwright install --with-deps chromium firefox webkit
-      # Audit before the long browser suite for faster performance feedback.
-      # Every browser assertion still runs even if the audit fails; either failure blocks deployment.
       - name: Audit mobile and desktop performance
-        if: success() || (failure() && steps.build.outcome == 'success')
         run: npm run audit
-      # Xvfb supplies the Linux WebKit display backend; all assertions remain active.
-      - name: Test desktop, mobile, preferences, music, links and accessibility
-        if: success() || (failure() && steps.build.outcome == 'success')
-        run: xvfb-run -a npm run test:e2e -- --headed
-      - name: Upload verification evidence
+      - name: Upload performance evidence
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: verification-${{ github.sha }}
-          path: |
-            reports/
-            playwright-report/
-            test-results/
+          name: lighthouse-${{ github.run_attempt }}-${{ github.sha }}
+          path: reports/lighthouse-*
           retention-days: 30
       - name: Block release if existing publication regresses
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -161,9 +147,65 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+  browser-verify:
+    # Continue the independent fixture tests on PRs even after a Lighthouse
+    # failure. On main, test the exact safeguarded Pages artifact, not a rebuild.
+    if: >-
+      ${{ !cancelled()
+      && github.ref != 'refs/heads/rehearsal/longday-google-sync'
+      && (github.event_name != 'workflow_dispatch' || !inputs.diagnose_google)
+      && (github.ref != 'refs/heads/main' || needs.verify.result == 'success') }}
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: desktop-chromium, engine: chromium }
+          - { project: desktop-firefox, engine: firefox }
+          - { project: desktop-webkit, engine: webkit }
+          - { project: iphone-webkit, engine: webkit }
+          - { project: android-chromium, engine: chromium }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build the PR fixture
+        if: github.ref != 'refs/heads/main'
+        run: npm run build
+      - name: Download exact production Pages payload
+        if: github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages-to-test
+      - name: Unpack production Pages payload
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p dist
+          tar -xf "$RUNNER_TEMP/pages-to-test/artifact.tar" -C dist
+          test -s dist/index.html && test -s dist/publication-version.json
+      - name: Install browser engine
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Run the complete project suite
+        run: xvfb-run -a npm run test:e2e -- --headed --project ${{ matrix.project }}
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-${{ matrix.project }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: |
+            reports/
+            playwright-report/
+            test-results/
+          retention-days: 30
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: verify
+    needs: [verify, browser-verify]
     permissions:
       contents: read
       pages: write
