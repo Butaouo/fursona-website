@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
+import { expectThemeColors } from './theme';
 
 type Edge = 'top' | 'bottom';
 const edges: Edge[] = ['top', 'bottom'];
@@ -134,13 +135,15 @@ test('world tabs preserve the same live glow and render the same background in b
   await expect(page.locator('main h1')).toContainText('世界觀');
   const glow = page.locator('.ambient .orb-one');
   const original = await glow.evaluateHandle(element => ({
-    element, animation: element.getAnimations()[0],
+    element, animation: element.getAnimations().find(candidate =>
+      candidate instanceof CSSAnimation && candidate.animationName === 'solar-current'),
   }));
   for (const [route, title] of [['regions', '地區'], ['relationships', '關係網']]) {
     await page.locator(`a[href="#/world/${route}"]`).click();
     await expect(page.locator('main h1')).toContainText(title);
     expect(await original.evaluate(({ element, animation }) =>
-      document.querySelector('.ambient .orb-one') === element && animation && element.getAnimations()[0] === animation
+      document.querySelector('.ambient .orb-one') === element && animation && element.getAnimations().find(candidate =>
+      candidate instanceof CSSAnimation && candidate.animationName === 'solar-current') === animation
     )).toBe(true);
     await expect(page.locator('.ambient')).toHaveAttribute('data-scene', 'world');
   }
@@ -149,6 +152,9 @@ test('world tabs preserve the same live glow and render the same background in b
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'still');
   for (const theme of ['light', 'dark'] as const) {
     await page.getByTestId(`theme-${theme}`).click();
+    // Compare the route visuals after the intentionally interpolated palette settles.
+    await expectThemeColors(page, theme);
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme-changing', '');
     let reference: Buffer | undefined;
     for (const [route, title, key] of [['', '世界觀', 'world'], ['/regions', '地區', 'regions'], ['/relationships', '關係網', 'relationships']]) {
       await page.locator(`main a[href="#/world${route}"]`).click();

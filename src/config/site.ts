@@ -19,6 +19,7 @@ export const site = {
   images: {
     hero: 'images/lyont-hero.webp',
     heroSmall: 'images/lyont-hero-640.webp',
+    heroMedium: 'images/lyont-hero-768.webp',
     avatar: 'images/lyont-avatar.webp',
     illustration: 'images/lyont-illustration.webp',
     referenceClothed: 'images/lyont-reference-clothed.webp',

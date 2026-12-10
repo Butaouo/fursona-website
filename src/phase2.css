@@ -6,7 +6,6 @@
 :root[data-theme=dark] .ambient-orb{opacity:.32}
 .glass:after{background:linear-gradient(var(--light-angle,125deg),rgba(255,255,255,.09),transparent 45%,rgba(242,200,116,.025));opacity:1}
 .glass-optics:before{filter:none!important;background:linear-gradient(var(--light-angle,125deg),rgba(255,255,255,.09),transparent 32%,rgba(241,212,150,.04) 78%);transform:none}
-.art-halo{background:none}
 @keyframes longday-drift{0%,100%{transform:translate3d(var(--pointer-x),var(--pointer-y),0) scale(1)}23%{transform:translate3d(3vw,-2vh,0) scale(1.03)}57%{transform:translate3d(-2vw,4vh,0) scale(.98)}81%{transform:translate3d(2vw,1vh,0) scale(1.04)}}
 .animated-label{display:inline-grid;position:relative;vertical-align:baseline;max-width:100%;transition:width .5s,height .5s;isolation:isolate}
 /* Resolve the label's theme color with the button background in the same style pass. */

@@ -7,7 +7,7 @@ for (const ref of refs) {
   if (!ref.startsWith(expectedBase)) throw new Error(`Incorrect base path: ${ref}`);
   await access(join('dist', ref.slice(expectedBase.length)));
 }
-const imageFiles = ['lyont-hero.webp','lyont-hero-640.webp','lyont-avatar.webp','lyont-illustration.webp','lyont-reference-clothed.webp','lyont-reference-natural.webp','younger-cover.webp'];
+const imageFiles = ['lyont-hero.webp','lyont-hero-640.webp','lyont-hero-768.webp','lyont-avatar.webp','lyont-illustration.webp','lyont-reference-clothed.webp','lyont-reference-natural.webp','younger-cover.webp'];
 for (const file of imageFiles) await access(join('dist/images', file));
 await access('dist/brand/bump.webp');
 const files = await readdir('dist/assets');
