@@ -109,3 +109,43 @@
   :root { --theme-duration: 0ms; }
   :root[data-theme-ready] .theme-control .icon-button { transition-duration: 0ms !important; }
 }
+
+/* The sky starts to change first; fine details follow in the same 700 ms
+   instead of changing contrast halfway through a rigid global fade. */
+:root[data-theme-ready] {
+  transition-timing-function:
+    cubic-bezier(.24,.06,.42,1), cubic-bezier(.45,.02,.31,1), cubic-bezier(.45,.02,.31,1),
+    cubic-bezier(.45,.02,.31,1), cubic-bezier(.45,.02,.31,1), cubic-bezier(.45,.02,.31,1),
+    cubic-bezier(.45,.02,.31,1), cubic-bezier(.45,.02,.31,1), cubic-bezier(.35,.06,.37,1);
+}
+:root[data-theme-ready] .ambient::before,
+:root[data-theme-ready] .ambient::after {
+  transition-timing-function: cubic-bezier(.28,.08,.32,1);
+}
+:root[data-theme-ready] .theme-selection { transition-timing-function: cubic-bezier(.23,.75,.25,1); }
+
+/* Commit a stalled palette without cancelling continuous background motion. */
+:root[data-theme-settling],
+:root[data-theme-settling] :is(body, .hero, .theme-selection, .theme-control .icon-button,
+  .ambient .ambient-orb, .ambient-ribbon, .glass, .glass-button, .desktop-nav a,
+  .site-footer, .hero-heading h1, .hero-tagline, .identity-card),
+:root[data-theme-settling] .ambient::before,
+:root[data-theme-settling] .ambient::after {
+  transition: none !important;
+}
+
+/* Resolve the animated token at the offscreen footer itself. Some WebKit
+   compositors keep a cached inherited body color until this area is painted. */
+.site-footer .footer-brand { color: var(--text); }
+
+/* Chrome and WebKit can keep the exposed navigation ink legible as the
+   warm paper passes through its middle tone. The normal palette returns
+   after the switch; reduced motion still goes directly to the final view. */
+@supports (color: contrast-color(#888)) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-theme-changing] :is(.site-header .wordmark, .site-header nav a, .site-header button:not(.selected)) {
+      color: color-mix(in srgb, contrast-color(var(--bg)) 88%, var(--text));
+      transition-property: background-color, transform !important;
+    }
+  }
+}

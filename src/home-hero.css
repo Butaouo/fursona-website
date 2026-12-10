@@ -251,3 +251,23 @@
   body:has(.opening) .hero :is(.hero-portrait, .hero-heading, .hero-tagline, .identity-card > *) { animation-play-state: paused; }
   :root[data-motion="still"] .hero :is(.hero-portrait, .hero-heading, .hero-tagline, .identity-card > *) { animation: none; }
 }
+
+/* The scene resolves as the shutters part, not after they unmount. All
+   timings live within the existing 4.6 s visible opening timeline. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.opening) .hero :is(.hero-portrait, .hero-heading, .hero-tagline, .identity-card > *) {
+    animation: none;
+  }
+  body:has(.opening[data-phase=playing]) .hero .hero-portrait {
+    animation: hero-art-reveal 820ms 3450ms cubic-bezier(.18,.62,.31,1) both;
+  }
+  body:has(.opening[data-phase=playing]) .hero .hero-heading {
+    animation: hero-type-reveal 710ms 3630ms cubic-bezier(.18,.62,.31,1) both;
+  }
+  body:has(.opening[data-phase=playing]) .hero .hero-tagline,
+  body:has(.opening[data-phase=playing]) .hero .identity-card > * {
+    animation: hero-type-reveal 580ms 3950ms cubic-bezier(.18,.62,.31,1) both;
+  }
+  body:has(.opening[data-phase=playing][data-visible=false]) .hero * { animation-play-state: paused !important; }
+  body:not(:has(.opening)) .hero :is(.hero-portrait, .hero-heading, .hero-tagline, .identity-card > *) { animation: none; }
+}
