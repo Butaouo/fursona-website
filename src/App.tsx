@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { site } from './config/site';
 import { usePreferences } from './hooks/usePreferences';
@@ -21,6 +21,70 @@ export default function App() {
   const route = useRoute();
   const path = routePath(route);
   usePageMetadata(route, preferences.language);
+
+  // The two covers have different heights. Keep the social panel in place
+  // when a system palette change arrives while the visitor is reading it.
+  const connectOffset = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const panel = document.getElementById('connect');
+    if (path || !panel) { connectOffset.current = null; return; }
+    const remember = () => {
+      const top = panel.getBoundingClientRect().top;
+      connectOffset.current = scrollY > 0 && top < innerHeight ? top : null;
+    };
+    const anchor = connectOffset.current;
+    let frame = 0;
+    if (anchor !== null && scrollY > 0) {
+      const align = () => {
+        const top = Math.round(scrollY + panel.getBoundingClientRect().top - anchor);
+        window.scrollTo({ top, behavior: 'instant' });
+      };
+      align();
+      // WebKit may reflow the visual viewport again after viewport-fit changes.
+      frame = requestAnimationFrame(align);
+    }
+    remember();
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', remember);
+    };
+  }, [preferences.effectiveTheme, path]);
+
+  useLayoutEffect(() => {
+    if (preferences.effectiveTheme !== 'light' || (path && path !== 'archive')) return;
+    const root = document.documentElement;
+    const tint = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const original = viewport?.content;
+    if (viewport) viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+    let frame = 0;
+    function sync() {
+      frame = 0;
+      const box = document.querySelector('.edgeSky')?.getBoundingClientRect();
+      const height = window.visualViewport?.height || innerHeight;
+      root.toggleAttribute('data-sky-start', !!box && box.top >= -1);
+      root.toggleAttribute('data-sky-visible', !!box && box.bottom > height - 34);
+      const color = !box || box.bottom <= 0 ? '#f7f2e8' : box.bottom < 90 ? '#152035' : '#16233a';
+      if (tint && tint.content !== color) tint.content = color;
+    }
+    function queue() { if (!frame) frame = requestAnimationFrame(sync); }
+    sync();
+    const observer = new ResizeObserver(queue);
+    observer.observe(document.getElementById('main')!);
+    window.addEventListener('scroll', queue, { passive: true });
+    window.visualViewport?.addEventListener('resize', queue);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', queue);
+      window.visualViewport?.removeEventListener('resize', queue);
+      root.removeAttribute('data-sky-start');
+      root.removeAttribute('data-sky-visible');
+      if (viewport && original) viewport.content = original;
+      if (tint) tint.content = '#f7f2e8';
+    };
+  }, [preferences.effectiveTheme, path]);
   return <AnimationContext value={preferences.motionEnabled}>
     <a className="skip-link" href="#main">{t('skip')}</a>
     <GlassFilters /><Background enabled={preferences.motionEnabled} route={path} /><Opening enabled={preferences.motionEnabled} route={route} />
