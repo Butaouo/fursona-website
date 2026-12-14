@@ -1,11 +1,14 @@
-import { siX, siDiscord, siInstagram, siBilibili, siGithub, siSteam, siQq, siFacebook, siBluesky, siThreads, siTelegram, siApplemusic } from 'simple-icons';
-import { asset, type SocialId } from '../config/site';
-const brands = { x: siX, discord: siDiscord, instagram: siInstagram, bilibili: siBilibili, github: siGithub, steam: siSteam, qq: siQq, facebook: siFacebook, bluesky: siBluesky, threads: siThreads, telegram: siTelegram, apple: siApplemusic };
-export function BrandIcon({ name }: { name: SocialId | 'apple' }) {
-  if (name === 'bump') return <img className="bump-icon" src={asset('brand/bump.webp')} width="24" height="24" alt="" aria-hidden="true" />;
-  if (name === 'email') return <Icon name="mail" />;
-  return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="icon"><path d={brands[name].path} /></svg>;
+import instagram from 'simple-icons/icons/instagram.svg?raw';
+import x from 'simple-icons/icons/x.svg?raw';
+
+// Import these two assets directly so the full set of social icons can
+// stay in the below-the-fold chunk. Keep the same currentColor SVG markup.
+const path = (svg: string) => svg.match(/<path d="([^"]+)"/)?.[1];
+const quick = { instagram: path(instagram), x: path(x) };
+export function BrandIcon({ name }: { name: keyof typeof quick }) {
+  return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="icon"><path d={quick[name]} /></svg>;
 }
+
 type IconName = 'arrow' | 'down' | 'sun' | 'moon' | 'monitor' | 'copy' | 'check' | 'close' | 'play' | 'pause' | 'expand' | 'mail' | 'spark' | 'up' | 'globe' | 'volume';
 const paths: Record<IconName, React.ReactNode> = {
   arrow: <><path d="M5 12h14M12 5l7 7-7 7" /></>,
