@@ -8,6 +8,21 @@ function subscribe(update: () => void) {
   return () => portrait.removeEventListener('change', update);
 }
 
+// Leave the first paint to the cover and the opening. Share a single
+// rendering opportunity across the port and below-fold panels. Later
+// navigation and orientation changes can load their assets immediately.
+let firstPaint: Promise<void> | undefined;
+export function afterCoverPaint() {
+  if (!firstPaint) {
+    const dayHome = document.documentElement.dataset.theme === 'light'
+      && !location.hash.startsWith('#/') && location.hash !== '#connect';
+    firstPaint = dayHome && !document.hidden
+      ? new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      : Promise.resolve();
+  }
+  return firstPaint;
+}
+
 // Keep both vector files out of the initial script. Fetch only the matching
 // layout, after React has committed the portrait and the opening screen.
 const scenes = {
@@ -33,7 +48,7 @@ export const PortTransit = memo(function PortTransit() {
     let current = true;
     // Only bundled, local SVGs are inserted. Ignore late results after a
     // rotation or route change. A missing chunk leaves a readable sky.
-    scenes[layout]().then(({ default: svg }) => {
+    afterCoverPaint().then(() => scenes[layout]()).then(({ default: svg }) => {
       const artwork = { __html: svg };
       cache.set(layout, artwork);
       if (current) setArt(artwork);
