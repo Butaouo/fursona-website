@@ -4,8 +4,6 @@ import { site } from './config/site';
 import { usePreferences } from './hooks/usePreferences';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
-import { Socials } from './components/Socials';
-import { Music } from './components/Music';
 import { Background } from './components/Background';
 import { GlassFilters } from './components/Glass';
 import { Icon } from './components/Icon';
@@ -14,6 +12,8 @@ import { routePath, useRoute } from './router';
 import { copy } from './content';
 import { Opening, SceneMotion } from './components/SceneMotion';
 import { usePageMetadata } from './hooks/usePageMetadata';
+// The social grid, music panel and their icon set sit below the cover.
+const Connect = lazy(() => import('./Connect'));
 const ContentPages = lazy(() => import('./pages/ContentPages'));
 export default function App() {
   const { t } = useTranslation();
@@ -92,7 +92,11 @@ export default function App() {
     <main id="main" tabIndex={-1}><span className="page-rule page-rule-top" aria-hidden="true" /><div key={path === 'world' || path.startsWith('world/') ? 'world' : path} className="route-scene" data-enter={route && preferences.motionEnabled ? '' : undefined}><SceneMotion enabled={preferences.motionEnabled}>{preferences.motionEnabled && <div className="route-light" aria-hidden="true" />}
     {route ? <Suspense fallback={<p className="page-width content-loading" role="status">{copy('loading', preferences.language)}</p>}><ContentPages route={route} language={preferences.language} theme={preferences.effectiveTheme} /></Suspense> : <><Hero language={preferences.language} theme={preferences.effectiveTheme} />
       <div className="section-divider page-width" aria-hidden="true"><span />✳<span /></div>
-      <section id="connect" className="connect-section page-width" aria-labelledby="connect-heading"><Socials /><Music language={preferences.language} /></section>
+      <section id="connect" className="connect-section page-width" aria-labelledby="connect-heading">
+        <Suspense fallback={<div aria-hidden="true" style={{ minHeight: 600 }} />}>
+          <Connect language={preferences.language} />
+        </Suspense>
+      </section>
       </>}
     </SceneMotion></div><span className="page-rule page-rule-bottom" aria-hidden="true" />
     </main>
