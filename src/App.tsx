@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { site } from './config/site';
 import { usePreferences } from './hooks/usePreferences';
 import { Header } from './components/Header';
+import { afterCoverPaint } from './components/PortTransit';
 import { Hero } from './components/Hero';
 import { Background } from './components/Background';
 import { GlassFilters } from './components/Glass';
@@ -13,7 +14,7 @@ import { copy } from './content';
 import { Opening, SceneMotion } from './components/SceneMotion';
 import { usePageMetadata } from './hooks/usePageMetadata';
 // The social grid, music panel and their icon set sit below the cover.
-const Connect = lazy(() => import('./Connect'));
+const Connect = lazy(() => afterCoverPaint().then(() => import('./Connect')));
 const ContentPages = lazy(() => import('./pages/ContentPages'));
 export default function App() {
   const { t } = useTranslation();
@@ -29,8 +30,9 @@ export default function App() {
     const panel = document.getElementById('connect');
     if (path || !panel) { connectOffset.current = null; return; }
     const remember = () => {
+      if (scrollY === 0) { connectOffset.current = null; return; }
       const top = panel.getBoundingClientRect().top;
-      connectOffset.current = scrollY > 0 && top < innerHeight ? top : null;
+      connectOffset.current = top < innerHeight ? top : null;
     };
     const anchor = connectOffset.current;
     let frame = 0;
