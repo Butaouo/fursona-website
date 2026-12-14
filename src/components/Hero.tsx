@@ -13,7 +13,7 @@ const portraitSources = `${asset(site.images.heroSmall)} 640w, ${asset(site.imag
 
 export function Hero({ language, theme }: { language: Language; theme: EffectiveTheme }) {
   const { t } = useTranslation();
-  const image = <Artwork linkOnError={false} className="hero-image" src={portrait} srcSet={portraitSources} sizes={portraitSizes} width="1407" height="1760" alt={t('portraitAlt')} fetchPriority="high" decoding="async" />;
+  const image = <Artwork linkOnError={false} className="hero-image" src={portrait} srcSet={portraitSources} sizes={portraitSizes} width="1407" height="1760" alt={t('portraitAlt')} fetchPriority="high" decoding={theme === 'light' ? 'sync' : 'async'} />;
   const socials = <>
     {(['instagram', 'x'] as const).map(id => {
       const social = site.socials.find(account => account.id === id)!;
