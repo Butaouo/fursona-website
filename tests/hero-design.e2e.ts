@@ -6,8 +6,8 @@ for (const [width, height] of [[375, 667], [390, 844], [393, 852], [430, 932]]) 
   // This is the first view on each phone, not a page resizing an existing
   // mobile context (which can retain the device viewport on WebKit).
   test.describe(`portrait on a fresh ${width}×${height} viewport`, () => {
-    test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
-    test('the full portrait and heading fit before scrolling', async ({ page }) => {
+    test.use({ colorScheme: 'dark', viewport: { width, height }, reducedMotion: 'reduce' });
+    test('the full night portrait and heading fit before scrolling', async ({ page }) => {
       await page.goto('./');
       const image = page.locator('.hero-image');
       await expect(image).toBeVisible();
@@ -38,25 +38,35 @@ for (const [width, height] of [[375, 667], [390, 844], [393, 852], [430, 932]]) 
   });
 }
 
-test('the original portrait opens at full size and restores focus', async ({ page }) => {
+test('day port fills the first screen and pauses both vehicle layers in place', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('longday:opening', 'seen'));
+  await page.goto('./');
+  const train = page.locator('.linewide:visible,.linetall:visible').first();
+  const flyer = page.locator('.airwide0:visible,.airtall0:visible');
+  await expect(train).toHaveCSS('animation-duration', '8s');
+  await expect(flyer).toHaveCSS('animation-duration', '16s');
+  await page.locator('.motion-control').click();
+  for (const vehicle of [train, flyer]) await expect(vehicle).toHaveCSS('animation-play-state', 'paused');
+  const pose = () => Promise.all([train, flyer].map(node => node.evaluate(el => getComputedStyle(el).transform)));
+  const still = await pose();
+  await page.waitForTimeout(150);
+  expect(await pose()).toEqual(still);
+  await page.locator('.motion-control').click();
+  await expect.poll(pose).not.toEqual(still);
+  const gap = await page.locator('#home').evaluate(node => node.getBoundingClientRect().bottom - innerHeight);
+  expect(Math.abs(gap)).toBeLessThan(2);
+});
+
+test('home artwork is a plain image and never opens a viewer or suggests a diary', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  const trigger = page.getByRole('button', { name: '查看完整圖片' });
-  await trigger.click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await dialog.locator('img').evaluate((node: HTMLImageElement) => node.decode());
-  await page.getByRole('button', { name: '全螢幕檢視' }).click();
-  await expect(dialog).toHaveAttribute('data-expanded', 'true');
-  await page.getByRole('button', { name: '關閉', exact: true }).click();
-  await expect(dialog).not.toBeVisible();
-  // Not all touch platforms focus a button on pointer activation.
-  await trigger.focus();
-  await page.keyboard.press('Enter');
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(dialog).not.toBeVisible();
-  await expect(trigger).toBeFocused();
+  for (const theme of ['light', 'dark']) {
+    await page.getByTestId(`theme-${theme}`).click();
+    await page.locator('.hero-image').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('main a[href*="archive"], main a[href*="lyont-hero"], .hero-artwork-trigger, .hero-artwork-dialog')).toHaveCount(0);
+    await expect(page.locator('a[href="#/archive"]')).toBeVisible();
+  }
 });
 
 test('palette, selector and copy retarget while the background remains paused', async ({ page }, testInfo) => {
@@ -69,7 +79,7 @@ test('palette, selector and copy retarget while the background remains paused', 
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-theme-ready', '');
   await expect(root).toHaveAttribute('data-motion', 'still');
-  const quote = page.locator('.hero-tagline .theme-copy-ink');
+  const quote = page.locator('[data-copy-position="home"] .theme-copy-ink');
   await expect(quote).toHaveText(characterText('home', 'light', 'zh-TW'));
   const choose = async (theme: string) => {
     const button = page.getByTestId(`theme-${theme}`);
