@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { asset, site, type Language } from '../config/site';
-import { BrandIcon, Icon } from './Icon';
+import { BrandIcon } from './BrandIcon';
+import { Icon } from './Icon';
 import { Glass } from './Glass';
 import { Artwork } from './Artwork';
 export function Music({ language }: { language: Language }) {

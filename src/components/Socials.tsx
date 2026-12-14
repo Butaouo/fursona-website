@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { visibleSocials, type Social } from '../config/site';
 import { copyText } from '../lib';
-import { BrandIcon, Icon } from './Icon';
+import { BrandIcon } from './BrandIcon';
+import { Icon } from './Icon';
 import { Glass } from './Glass';
 export function Socials() {
   const { t } = useTranslation();

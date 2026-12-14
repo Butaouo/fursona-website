@@ -57,8 +57,8 @@ test.describe('homepage omits the old introduction and actions', () => {
       test(`in ${language}, ${mode} setting with ${scheme} system palette`, async ({ page }, info) => {
         test.setTimeout(75000);
         const press = (button: ReturnType<Page['getByRole']>) => info.project.use.hasTouch ? button.tap() : button.click();
-        const hero = page.locator('.hero');
-        const quote = hero.locator('.hero-tagline');
+        const hero = page.locator('#home');
+        const quote = hero.locator('[data-copy-position="home"]');
         if (language === 'en') await press(page.getByRole('button', { name: 'Switch to English', exact: true }));
         await expect(page.locator('html')).toHaveAttribute('lang', language);
         await page.emulateMedia({ colorScheme: scheme });
@@ -67,6 +67,15 @@ test.describe('homepage omits the old introduction and actions', () => {
         await expect(hero.locator('.hero-fullname,.hero-intro,.hero-actions')).toHaveCount(0);
         await expect(hero).not.toContainText(/Lyont HaGoo LongDay|我是哈古久天、叫我久天就行！|I’m HaGoo LongDay\. Just call me LongDay!/);
         await expect(hero.getByRole('link', { name: /來打個招呼|角色設定|Come say hello|Character reference/ })).toHaveCount(0);
+        await expect(quote.locator('.theme-copy-ink')).toBeVisible();
+        await expect(hero.locator('button, dialog, a[href*="archive"], [role="button"]')).toHaveCount(0);
+        if (scheme === 'light') {
+          await expect(hero.locator('.mast')).toBeVisible();
+          await expect(hero.locator('.art-glow .hero-image')).toBeVisible();
+          await expect(hero.locator('.home-links .quick a')).toHaveCount(3);
+          await expect(hero.locator('.identity-card')).toHaveCount(0);
+          return;
+        }
         await expect(hero.locator('.hero-heading > .eyebrow + #hero-heading')).toHaveCount(1);
         await expect(quote.locator('.theme-copy-ink')).toBeVisible();
         await expect(hero.locator('.hero-details > .hero-tagline + .identity-card')).toBeVisible();
@@ -143,7 +152,8 @@ test('gallery tabs, enlarged artwork and Escape work', async ({ page }) => {
 test('reduced motion and visitor animation control are respected', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'still');
-  await expect(page.locator('.hero-portrait')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.art-glow')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.linewide:visible,.linetall:visible').first()).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.orb-one')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByRole('button', { name: '暫停動態效果', exact: true }).click();

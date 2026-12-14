@@ -6,6 +6,7 @@ import { AnimatedText, AnimationContext } from '../components/AnimatedText';
 import { Glass } from '../components/Glass';
 import { CharacterPage } from '../components/CharacterPage';
 import './world.css';
+import { PortTransit } from '../components/PortTransit';
 import { routePath } from '../router';
 import type { EffectiveTheme } from '../config/characterCopy';
 
@@ -87,11 +88,32 @@ const archiveSections = [
   { label: 'diary', href: '#/archive?kind=diary' },
 ] as const;
 
-function Archive({ catalog, language, id, kind }: Props & { catalog: Catalog; id?: string; kind: 'novel' | 'diary' }) {
+function Archive({ catalog, language, id, kind, theme }: Props & { theme: EffectiveTheme; catalog: Catalog; id?: string; kind: 'novel' | 'diary' }) {
   const enabled = useContext(AnimationContext);
   const works = catalog.articles.filter(article => article.kind === 'novel' || article.kind === 'diary');
   if (id) { const article = works.find(a => a.id === id); return article ? <Reader key={id} article={article} articles={works} language={language} /> : <Empty title={copy('notFound', language)} />; }
   const articles = works.filter(a => a.kind === kind).sort((a,b) => b.date.localeCompare(a.date));
+  if (theme === 'light') return <section className="archive-page journal">
+    <div className="edgeSky">
+      <PortTransit />
+      <header className="strip">
+        <h1 className="stripTitle">
+          <small>LONGDAY　✦　{copy('archive', language)}</small>
+          {kind === 'diary' ? 'Diary' : 'Novels'}<span>{kind === 'diary' ? '日記' : '小說'}</span>
+        </h1>
+      </header>
+    </div>
+    <div className="leaf">
+      <SectionNavigation items={archiveSections} active={kind === 'diary' ? 1 : 0} ariaLabel={copy('archive', language)} language={language} />
+      {articles.map(a => <a key={a.id} className="archive-card line-entry" href={`#/archive/${a.id}`}>
+        <span className="phase" aria-hidden="true"><i /></span>
+        <time dateTime={a.date}>{a.date.replaceAll('-', '.')}</time>
+        <h2>{localized(a.title, language)}</h2>
+        <span className="end-arrow" aria-hidden="true">⟶</span>
+      </a>)}
+      {!articles.length && <p>{language === 'en' ? 'No entries yet.' : '目前尚無文章。'}</p>}
+    </div>
+  </section>;
   return <section className="archive-page">
     <PageTitle title="archive" language={language} />
     <SectionNavigation items={archiveSections} active={kind === 'diary' ? 1 : 0} ariaLabel={copy('archive', language)} language={language} />
@@ -189,7 +211,7 @@ function PublicationPages({ route, language, theme }: Props & { route:string; th
   if(!catalog)return <p className="content-loading page-width" role="status">{copy('loading',language)}</p>;
   const diary = new URLSearchParams(route.split('?')[1]).get('kind') === 'diary';
   return <div className="content-page page-width">{section === 'archive'
-    ? <Archive catalog={catalog} language={language} id={id} kind={diary ? 'diary' : 'novel'} />
+    ? <Archive theme={theme} catalog={catalog} language={language} id={id} kind={diary ? 'diary' : 'novel'} />
     : section === 'world' ? <World catalog={catalog} route={route} language={language} />
     : <Shop catalog={catalog} language={language} />}</div>;
 }

@@ -34,6 +34,45 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Paint the daytime cover while the application module downloads.
+         React replaces this noninteractive first frame on its initial commit. -->
+    <template id="day-cover">
+      <div class="edgeSky" aria-hidden="true">
+        <div class="port-transit" style="background:linear-gradient(#16233a, #34334b 18%, #954347 32%, #ef6629 45%, #ffd684 55%, #152035 80%)"></div>
+        <div class="cover">
+          <div class="mast">
+            <span class="meta">H A G O O<b>✦</b>久天</span>
+            <svg viewBox="0 0 1000 290"><text x="495" y="202" text-anchor="middle" textLength="975" lengthAdjust="spacingAndGlyphs">LongDay</text></svg>
+          </div>
+          <div class="art-glow">
+            <img class="hero-image" width="1407" height="1760" alt="" fetchpriority="high" decoding="sync" />
+          </div>
+        </div>
+        <div style="height:var(--footH)"></div>
+      </div>
+      <div class="opening" aria-hidden="true">
+        <div class="opening-shutter shutter-top"></div><div class="opening-shutter shutter-bottom"></div>
+        <div class="opening-glow glow-gold"></div><div class="opening-glow glow-amber"></div>
+        <div class="opening-signature"><span>LongDay<span class="opening-dot">.</span></span><small>HaGooLongDay</small></div>
+        <div class="opening-horizon"></div>
+      </div>
+    </template>
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const preload = document.querySelector('link[rel="preload"][as="image"]');
+        if (!preload || root.dataset.theme !== 'light' || location.hash.startsWith('#/') || location.hash === '#fursona') return;
+        const cover = document.getElementById('day-cover').content;
+        const portrait = cover.querySelector('img');
+        portrait.sizes = preload.getAttribute('imagesizes');
+        portrait.srcset = preload.getAttribute('imagesrcset');
+        portrait.src = preload.href;
+        let seen = false;
+        try { seen = sessionStorage.getItem('longday:opening') === 'seen'; } catch (_) {}
+        if (seen || root.dataset.motion === 'still') cover.querySelector('.opening').remove();
+        document.getElementById('root').append(cover);
+      })();
+    </script>
     <noscript><main style="padding:2rem;font-family:system-ui"><h1>LongDay · 哈古久天</h1><p>請開啟 JavaScript 使用互動功能。Please enable JavaScript for the interactive site.</p><a href="https://x.com/minigrapesJTHG">X</a> · <a href="https://www.instagram.com/hg_long_day">Instagram</a> · <a href="https://music.apple.com/tw/album/younger/1814208594?i=1814208601">Younger · Apple Music</a></main></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

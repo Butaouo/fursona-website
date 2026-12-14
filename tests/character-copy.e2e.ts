@@ -14,26 +14,26 @@ test('original social grid exposes all eleven platforms without an expander', as
   await expect(page.getByRole('button',{name:'複製 QQ 3505606117',exact:true})).toBeVisible();
 });
 
-test('home quotes follow manual themes without changing the card or frame or replaying the opening', async ({ page }, info) => {
+test('home quotes follow manual themes without replaying the opening', async ({ page }, info) => {
   // Two full-page captures on software-rendered WebKit need their own total
   // scenario budget. Assertion deadlines and all visual thresholds stay intact.
   test.setTimeout(60000);
   await page.goto('./');
   await expect(page.locator('.hero-image')).toBeVisible();
   await expect(page.getByTestId('opening')).toHaveCount(0,{timeout:19000});
-  const frame=await page.locator('.art-frame').boundingBox();
-  const card = page.locator('.identity-card');
-  const cardPosition = await card.boundingBox();
   const seen=await page.evaluate(()=>sessionStorage.getItem('longday:opening'));
   for(const theme of ['light','dark'] as const){
     await page.getByTestId(`theme-${theme}`).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
     await expect(page.locator(current('home'))).toHaveText(characterText('home',theme,'zh-TW'));
     await expect(page.locator(current('artwork'))).toHaveText(characterText('artwork',theme,'zh-TW'));
-    await expect(page.locator('.floating-note')).toHaveText('角色插畫');
-    const after=await page.locator('.art-frame').boundingBox();
-    expect(Math.abs(after!.height-frame!.height)).toBeLessThan(1);
-    expect(Math.abs((await card.boundingBox())!.y - cardPosition!.y)).toBeLessThan(1);
+    if (theme === 'dark') {
+      await expect(page.locator('.floating-note')).toHaveText('角色插畫');
+      await expect(page.locator('.identity-card')).toBeVisible();
+    } else {
+      await expect(page.locator('.aside-line')).toBeVisible();
+      await expect(page.locator('.identity-card')).toHaveCount(0);
+    }
     await expect(page.getByTestId('opening')).toHaveCount(0);
     expect(await page.evaluate(()=>sessionStorage.getItem('longday:opening'))).toBe(seen);
     await expect(page.locator('[data-copy-position="artwork"] .theme-copy-ink')).toHaveCount(1);
@@ -73,25 +73,26 @@ test('effective system theme updates all home copy without resetting scroll or t
   await page.addInitScript(()=>sessionStorage.setItem('longday:opening','seen'));
   await page.goto('./');await page.getByTestId('theme-system').click();
   await page.locator('.social-panel').evaluate(panel => panel.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const top=await page.evaluate(()=>scrollY);
+  const anchor = () => page.locator('#connect').evaluate(node => node.getBoundingClientRect().top);
+  const top = await anchor();
   for(const theme of ['dark','light'] as const){
     await page.emulateMedia({colorScheme:theme});
     await expect(page.locator(current('home'))).toHaveText(characterText('home',theme,'zh-TW'));
     await expect(page.locator(current('artwork'))).toHaveText(characterText('artwork',theme,'zh-TW'));
-    expect(Math.abs(await page.evaluate(()=>scrollY)-top)).toBeLessThan(2);
+    expect(Math.abs(await anchor()-top)).toBeLessThan(2);
     await expect(page.getByTestId('opening')).toHaveCount(0);
   }
   // Dispatch the existing control's click without Playwright scrolling to the
   // offscreen header; this isolates the application's scroll preservation.
   await page.getByTestId('theme-dark').dispatchEvent('click');
   await expect(page.locator(current('home'))).toHaveText('我從來都不想要自由');
-  expect(Math.abs(await page.evaluate(()=>scrollY)-top)).toBeLessThan(2);
+  expect(Math.abs(await anchor()-top)).toBeLessThan(2);
   await expect(page).not.toHaveURL(/#\/about/);
 });
 
 test('small artwork captions fit the artwork frame in both languages', async ({ page }) => {
   await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:320,height:850});await page.goto('./');
-  const before=await page.locator('.art-frame').boundingBox();
+  const heights = new Map<string, number>();
   for(const language of ['zh-TW','en'] as const){
     if(language==='en')await page.getByRole('button',{name:'Switch to English',exact:true}).click();
     for(const theme of ['light','dark'] as const){
@@ -100,7 +101,9 @@ test('small artwork captions fit the artwork frame in both languages', async ({ 
       await expect(ink).toHaveText(characterText('artwork',theme,language));
       const size=await ink.evaluate(n=>({scroll:n.scrollWidth,width:n.clientWidth}));expect(size.scroll).toBeLessThanOrEqual(size.width+1);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-      expect(Math.abs((await page.locator('.art-frame').boundingBox())!.height-before!.height)).toBeLessThan(1);
+      const height = (await page.locator('.hero-image').boundingBox())!.height;
+      if (language === 'zh-TW') heights.set(theme, height);
+      else expect(Math.abs(height - heights.get(theme)!)).toBeLessThan(1);
     }
   }
 });

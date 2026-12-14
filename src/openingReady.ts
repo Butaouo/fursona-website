@@ -8,7 +8,7 @@ function primaryContent(signal: AbortSignal, doc: Document): Promise<Element> {
     const cleanup = () => { observer?.disconnect(); signal.removeEventListener('abort', cancel); };
     const cancel = () => { cleanup(); reject(aborted()); };
     const check = () => {
-      const content = doc.querySelector('main .hero,main .content-heading,main .reader-heading');
+      const content = doc.querySelector('main .hero,main .edgeSky,main .content-heading,main .reader-heading');
       if (content) { cleanup(); resolve(content); return true; }
       return false;
     };
