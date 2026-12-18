@@ -17,9 +17,9 @@ describe('Visitor preferences', () => {
   });
 });
 describe('Content contract', () => {
-  it('hides empty social placeholders and keeps all 11 supplied platforms', () => {
+  it('hides empty social placeholders and keeps all 12 supplied platforms', () => {
     const shown = visibleSocials();
-    expect(shown).toHaveLength(11);
+    expect(shown).toHaveLength(12);
     expect(shown.map(s => s.id)).not.toContain('telegram');
     expect(shown.map(s => s.id)).not.toContain('github');
     expect(visibleSocials([{ id: 'x', name: 'X', value: '  ', href: 'https://x.com' }])).toEqual([]);

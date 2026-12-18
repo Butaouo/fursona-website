@@ -23,7 +23,7 @@ test('a hash changed during initial subscription cannot leave the homepage behin
 test('home stays focused while Character retains references, translations and metadata', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('.hero-image')).toBeVisible();
-  await expect(page.locator('.social-link')).toHaveCount(11);
+  await expect(page.locator('.social-link')).toHaveCount(12);
   await expect(page.getByRole('heading', { name: 'Younger', exact: true })).toBeVisible();
   await expect(page.locator('.fursona-section,.character-notes,[role="tablist"]')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '設定', exact: true })).toHaveAttribute('href', '#/about');

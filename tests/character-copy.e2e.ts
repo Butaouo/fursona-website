@@ -5,12 +5,12 @@ import { expectThemeColors } from './theme';
 
 const current = (position: string) => `[data-copy-position="${position}"] [data-copy-current]`;
 
-test('original social grid exposes all eleven platforms without an expander', async ({ page }) => {
+test('social grid exposes all twelve platforms without an expander', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('.social-grid > .social-link')).toHaveCount(11);
+  await expect(page.locator('.social-grid > .social-link')).toHaveCount(12);
   for(const card of await page.locator('.social-grid > .social-link').all()) await expect(card).toBeVisible();
   await expect(page.locator('.social-panel details,.social-panel summary,.social-panel [aria-expanded]')).toHaveCount(0);
-  const logos=await page.locator('.social-link .social-brand svg,.social-link .social-brand img').count(); expect(logos).toBe(11);
+  const logos=await page.locator('.social-link .social-brand svg,.social-link .social-brand img').count(); expect(logos).toBe(12);
   await expect(page.getByRole('button',{name:'複製 QQ 3505606117',exact:true})).toBeVisible();
 });
 

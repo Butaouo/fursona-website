@@ -1,6 +1,6 @@
 export type Language = 'zh-TW' | 'en';
 export type Localized = Record<Language, string>;
-export type SocialId = 'x' | 'qq' | 'discord' | 'telegram' | 'instagram' | 'bilibili' | 'github' | 'steam' | 'email' | 'bump' | 'facebook' | 'bluesky' | 'threads';
+export type SocialId = 'x' | 'qq' | 'discord' | 'telegram' | 'instagram' | 'bilibili' | 'github' | 'steam' | 'email' | 'bump' | 'facebook' | 'bluesky' | 'threads' | 'kemori';
 export interface Social { id: SocialId; name: string; value: string; href?: string; action?: 'copy'; }
 
 /** Personal content lives here. Empty social values are automatically hidden. */
@@ -48,6 +48,7 @@ export const site = {
     { id: 'steam', name: 'Steam', value: 'Steam', href: 'https://steamcommunity.com/profiles/76561199012366040' },
     { id: 'bump', name: 'bump', value: 'bump', href: 'https://bump.app/p/pDMCRg7QgkQSZ' },
     { id: 'facebook', name: 'Facebook', value: 'Facebook', href: 'https://www.facebook.com/share/17jzGmXyGU/?mibextid=wwXIfr' },
+    { id: 'kemori', name: 'Kemori', value: '@longday', href: 'https://www.kemori.app/@longday' },
     { id: 'email', name: 'Email', value: 'Buta0318@outlook.com', href: 'mailto:Buta0318@outlook.com' },
     { id: 'telegram', name: 'Telegram', value: '', href: '' },
     { id: 'github', name: 'GitHub', value: '', href: '' },

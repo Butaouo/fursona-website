@@ -92,7 +92,8 @@ test.describe('homepage omits the old introduction and actions', () => {
   }
 });
 test('all configured social destinations are exact and external links are safe', async ({ page }) => {
-  const links = page.locator('.social-link'); await expect(links).toHaveCount(11);
+  const links = page.locator('.social-link'); await expect(links).toHaveCount(12);
+  await expect(page.getByRole('link', { name: /^Kemori @longday/ })).toHaveAttribute('target', '_blank');
   const destinations = await page.locator('a.social-link').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')).sort());
   expect(destinations).toEqual([
     'https://x.com/minigrapesJTHG',
@@ -103,6 +104,7 @@ test('all configured social destinations are exact and external links are safe',
     'https://steamcommunity.com/profiles/76561199012366040',
     'https://bump.app/p/pDMCRg7QgkQSZ',
     'https://www.facebook.com/share/17jzGmXyGU/?mibextid=wwXIfr',
+    'https://www.kemori.app/@longday',
     'mailto:Buta0318@outlook.com',
   ].sort());
   const externals = await page.locator('a[target="_blank"]').evaluateAll(nodes => nodes.every(n => n.getAttribute('rel')?.includes('noopener')));
